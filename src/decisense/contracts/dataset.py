@@ -78,7 +78,13 @@ class Transformation(BaseModel):
     """
 
     step: Literal[
-        "rename_column", "parse_dates", "coerce_numeric", "drop_empty_column", "drop_empty_rows"
+        "rename_column",
+        "parse_dates",
+        "coerce_numeric",
+        "drop_empty_column",
+        "drop_empty_rows",
+        "trim_whitespace",
+        "file_note",
     ]
     column: str | None = None
     detail: str
@@ -124,6 +130,9 @@ class MetricDefinition(BaseModel):
     )
     higher_is_better: bool = True
     description: str
+    aliases: list[str] = Field(
+        default_factory=list, description="Words a user might use for this metric"
+    )
 
 
 class DateRange(BaseModel):
@@ -147,6 +156,13 @@ class DatasetProfile(BaseModel):
     identifiers: list[str] = Field(default_factory=list)
     potential_targets: list[str] = Field(default_factory=list)
     metrics: list[MetricDefinition] = Field(default_factory=list)
+    semantic: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Business meaning -> column, e.g. {'revenue': 'net_sales', 'units': 'qty', "
+            "'price': 'unit_price', 'customer': 'customer_id', 'product': 'product_name'}"
+        ),
+    )
     warnings: list[str] = Field(default_factory=list)
 
     def column(self, name: str) -> ColumnProfile | None:

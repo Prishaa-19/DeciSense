@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from decisense.common.config import Settings
+from decisense.ingestion.service import IngestionService
 from decisense.storage.database import Database
 from decisense.storage.object_store import LocalObjectStore, ObjectStore
 from decisense.storage.repositories import (
@@ -28,6 +29,7 @@ class AppContext:
     sessions: SessionRepository
     analyses: AnalysisRepository
     tool_calls: ToolCallRepository
+    ingestion: IngestionService
 
     @property
     def tool_count(self) -> int:
@@ -41,12 +43,14 @@ def build_context(settings: Settings) -> AppContext:
     db = Database(settings.database_url)
     db.create_all()
     store = LocalObjectStore(settings.storage_root)
+    datasets = DatasetRepository(db)
     return AppContext(
         settings=settings,
         db=db,
         store=store,
-        datasets=DatasetRepository(db),
+        datasets=datasets,
         sessions=SessionRepository(db),
         analyses=AnalysisRepository(db),
         tool_calls=ToolCallRepository(db),
+        ingestion=IngestionService(settings, store, datasets),
     )

@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=50, ge=1)
     max_rows: int = Field(default=2_000_000, ge=1)
     max_columns: int = Field(default=200, ge=1)
+    sample_data_dir: Path = Path("data/sample")
 
     # LLM
     llm_provider: LLMProviderName = "none"
