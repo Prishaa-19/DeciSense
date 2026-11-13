@@ -58,6 +58,7 @@ class AnalysisRow(Base):
         ForeignKey("sessions.id", ondelete="CASCADE"), index=True
     )
     dataset_id: Mapped[str] = mapped_column(String(40), index=True)
+    owner: Mapped[str] = mapped_column(String(120), index=True)
     question: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), index=True)
     outcome: Mapped[str | None] = mapped_column(String(30), nullable=True)

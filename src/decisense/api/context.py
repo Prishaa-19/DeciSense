@@ -1,0 +1,52 @@
+"""Application context: the object graph built once at startup.
+
+There is no hidden global state. `create_app` builds one `AppContext` and
+stores it on `app.state`; request handlers receive it through a dependency.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from decisense.common.config import Settings
+from decisense.storage.database import Database
+from decisense.storage.object_store import LocalObjectStore, ObjectStore
+from decisense.storage.repositories import (
+    AnalysisRepository,
+    DatasetRepository,
+    SessionRepository,
+    ToolCallRepository,
+)
+
+
+@dataclass
+class AppContext:
+    settings: Settings
+    db: Database
+    store: ObjectStore
+    datasets: DatasetRepository
+    sessions: SessionRepository
+    analyses: AnalysisRepository
+    tool_calls: ToolCallRepository
+
+    @property
+    def tool_count(self) -> int:
+        return 0
+
+    def close(self) -> None:
+        self.db.dispose()
+
+
+def build_context(settings: Settings) -> AppContext:
+    db = Database(settings.database_url)
+    db.create_all()
+    store = LocalObjectStore(settings.storage_root)
+    return AppContext(
+        settings=settings,
+        db=db,
+        store=store,
+        datasets=DatasetRepository(db),
+        sessions=SessionRepository(db),
+        analyses=AnalysisRepository(db),
+        tool_calls=ToolCallRepository(db),
+    )
