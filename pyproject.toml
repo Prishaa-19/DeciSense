@@ -1,0 +1,88 @@
+[project]
+name = "decisense"
+version = "0.1.0"
+description = "AI decision-intelligence platform: agents orchestrate, deterministic analytics compute, every claim traces to evidence."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0",
+    "duckdb>=1.0",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=16",
+    "openpyxl>=3.1",
+    "sqlglot>=25",
+    "statsmodels>=0.14",
+    "langgraph>=0.2",
+    "fastmcp>=2.0",
+    "structlog>=24.1",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+postgres = ["psycopg[binary]>=3.2"]
+prophet = ["prophet>=1.1"]
+otel = [
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp-proto-http>=1.25",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-timeout>=2.3",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pandas-stubs>=2.2",
+]
+
+[project.scripts]
+decisense-api = "decisense.api.main:run"
+decisense-mcp = "decisense.mcp_server.server:run"
+decisense-eval = "decisense.evaluation.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/decisense"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "C4", "PT"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/decisense"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["statsmodels.*", "duckdb.*", "sqlglot.*", "prophet.*", "pyarrow.*", "opentelemetry.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 120
+markers = [
+    "llm: requires a live LLM provider (skipped unless LLM_PROVIDER is configured)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+]
