@@ -50,3 +50,46 @@ def tiny_sales() -> pd.DataFrame:
         ],
         columns=["date", "product", "region", "units", "price", "revenue", "cost", "customer_id"],
     ).assign(date=lambda f: pd.to_datetime(f["date"]))
+
+
+def small_retail(seed: int = 3) -> pd.DataFrame:
+    """Two years of weekly sales for 3 products x 2 regions and 40 customers.
+
+    Large enough for every tool (forecast, anomalies, segmentation, elasticity, regression)
+    to run, small enough to be fast. Prices move between three levels so elasticity is
+    identifiable; the generating elasticity is -1.2.
+    """
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    weeks = pd.date_range("2024-01-01", "2025-12-29", freq="W-MON")
+    products = [
+        ("Alpha", "Hardware", 20.0, 0.6),
+        ("Beta", "Hardware", 50.0, 0.7),
+        ("Gamma", "Software", 80.0, 0.3),
+    ]
+    rows = []
+    order = 0
+    for w, week in enumerate(weeks):
+        for p, (name, category, base_price, cost_ratio) in enumerate(products):
+            for r, region in enumerate(("North", "South")):
+                price = round(base_price * (1 + 0.1 * (((w // 4) + p) % 3 - 1)), 2)
+                season = 1 + 0.2 * np.sin(2 * np.pi * week.month / 12)
+                demand = 40 * season * (price / base_price) ** -1.2 * (1.2 if r == 0 else 0.8)
+                units = max(1, round(demand + rng.normal(0, 2)))
+                order += 1
+                rows.append(
+                    {
+                        "date": week,
+                        "order_id": f"O{order:05d}",
+                        "customer_id": f"C{(w * 7 + p * 3 + r) % 40:03d}",
+                        "product": name,
+                        "category": category,
+                        "region": region,
+                        "units": units,
+                        "price": price,
+                        "revenue": round(units * price, 2),
+                        "cost": round(units * base_price * cost_ratio, 2),
+                    }
+                )
+    return pd.DataFrame(rows)

@@ -18,6 +18,8 @@ def test_health_reports_components(ctx: AppContext) -> None:
     assert body["status"] == "ok"
     assert body["database"] == "sqlite:up"
     assert body["llm_provider"] == "none"
+    assert body["tools"] == 13
+    assert body["tool_transport"] == "mcp"
     assert response.headers["x-request-id"].startswith("req_")
 
 
@@ -52,3 +54,16 @@ def test_api_key_is_enforced_when_configured(tmp_path: Path) -> None:
     assert ok.status_code == 200
     assert ok.json() == {"principal": "default"}
     context.close()
+
+
+def test_tool_catalog_endpoint_matches_the_registry(ctx: AppContext) -> None:
+    client = TestClient(create_app(context=ctx))
+    response = client.get("/api/v1/tools")
+    assert response.status_code == 200
+    tools = {tool["name"]: tool for tool in response.json()["tools"]}
+    assert set(tools) == set(ctx.registry.names())
+    forecast = tools["forecast"]
+    assert forecast["agents"] == ["ml_analyst"]
+    assert forecast["version"] == "1.0.0"
+    assert "dataset_id" in forecast["input_schema"]["required"]
+    assert "selected_model" in forecast["output_schema"]["properties"]

@@ -18,6 +18,9 @@ from decisense.storage.repositories import (
     SessionRepository,
     ToolCallRepository,
 )
+from decisense.tools.executor import ToolExecutor
+from decisense.tools.handlers import default_registry
+from decisense.tools.registry import ToolRegistry
 
 
 @dataclass
@@ -30,12 +33,15 @@ class AppContext:
     analyses: AnalysisRepository
     tool_calls: ToolCallRepository
     ingestion: IngestionService
+    registry: ToolRegistry
+    executor: ToolExecutor
 
     @property
     def tool_count(self) -> int:
-        return 0
+        return len(self.registry)
 
     def close(self) -> None:
+        self.executor.close()
         self.db.dispose()
 
 
@@ -44,6 +50,8 @@ def build_context(settings: Settings) -> AppContext:
     db.create_all()
     store = LocalObjectStore(settings.storage_root)
     datasets = DatasetRepository(db)
+    tool_calls = ToolCallRepository(db)
+    registry = default_registry()
     return AppContext(
         settings=settings,
         db=db,
@@ -51,6 +59,14 @@ def build_context(settings: Settings) -> AppContext:
         datasets=datasets,
         sessions=SessionRepository(db),
         analyses=AnalysisRepository(db),
-        tool_calls=ToolCallRepository(db),
+        tool_calls=tool_calls,
         ingestion=IngestionService(settings, store, datasets),
+        registry=registry,
+        executor=ToolExecutor(
+            registry,
+            datasets,
+            store,
+            timeout_seconds=settings.tool_timeout_seconds,
+            audit=tool_calls,
+        ),
     )

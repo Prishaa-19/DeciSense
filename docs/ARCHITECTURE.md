@@ -37,7 +37,7 @@ One Python distribution (`decisense`) with strictly layered subpackages, plus th
 | Layer | Package | May import |
 |---|---|---|
 | Contracts | `contracts` | nothing internal |
-| Common | `common` (config, logging, ids, errors) | `contracts` |
+| Common | `common` (config, logging, ids, errors, period-label parsing) | `contracts` |
 | Storage | `storage` (object store, metadata DB, DuckDB loader) | `contracts`, `common` |
 | Ingestion | `ingestion` (parse, validate, profile, metric catalog) | + `storage` |
 | Analytics | `analytics` (pure calculations) | `contracts`, `common` |
@@ -141,5 +141,5 @@ structlog with context variables: `request_id`, `session_id`, `analysis_id`, `ag
 | `DUCKDB_PATH` | No persistent DuckDB file; Parquet + ephemeral in-memory DuckDB | Removes file locking and gives per-dataset isolation for free (ADR-0004) |
 | Separate `observations`, `metrics`, `anomalies`, `forecasts`, `model_results` state lists | One typed `evidence` list plus `findings` | They need identical provenance and grounding handling |
 | `generate_chart`, `get_evidence`, `list_columns`, `sample_rows`, `compare_forecasting_models` tools | Not implemented as tools | Charts are derived from evidence by code; the others duplicate `inspect_dataset` / `forecast` (see `docs/MCP.md`) |
-| Prophet / NeuralProphet | Prophet is an optional extra, registered only if installed; NeuralProphet omitted | Heavy install; the backtest decides whether a complex model earns its place |
+| Prophet / NeuralProphet | Not included. Eight candidates from naive to Holt-Winters are backtested on shared folds | The brief asks for model selection, not for a particular model. Both libraries are heavy installs, and on the held-out quarter of the demo data a seasonal baseline already beats naive by a wide margin. A new model is one `ModelSpec` entry in `analytics/forecasting.py` |
 | Research agent | Deferred (Phase 2 in the brief) | Not part of the MVP boundary |

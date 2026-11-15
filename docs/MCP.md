@@ -22,7 +22,23 @@ The analytics capabilities sit behind the Model Context Protocol so that agent r
 - `tools/registry.py` holds one `ToolSpec` per tool: name, version, description, input model, output model, the agents allowed to call it, and the handler.
 - `mcp_server/server.py` registers every `ToolSpec` with FastMCP, using the input model's JSON Schema. It adds no logic of its own.
 - Agents call tools through `ToolClient`. The default, `TOOL_TRANSPORT=mcp`, uses FastMCP's in-memory client transport: real MCP requests and responses, no subprocess. `TOOL_TRANSPORT=inprocess` bypasses the protocol and exists for debugging and for measuring protocol overhead.
-- The standalone server runs with `decisense-mcp` (stdio) or `decisense-mcp --http` for external clients.
+- The standalone server runs with `decisense-mcp` (stdio) or `decisense-mcp --http` for external clients. It reads the same metadata database and object store as the API.
+
+## Scope: one server instance per session
+
+A server instance is constructed with a `ToolScope` (owner, allowed dataset ids, analysis id). Inside the application every analysis gets its own instance, scoped to that analysis's dataset, and its own MCP client session. A tool call that names any other dataset is answered with `access_denied` — including a dataset id that does not exist, so the two cases cannot be told apart. The scope is fixed when the server is built; nothing a client sends can widen it. Run standalone, the scope is all datasets of the configured owner (`--owner`, default `anonymous`).
+
+## Resource
+
+| URI | Content |
+|---|---|
+| `decisense://datasets` | JSON list of the datasets visible in the current scope: id, name, rows, columns, date coverage, synthetic flag |
+
+This is how an external client finds a `dataset_id`. It is a resource rather than a tool because it is context to read, not a computation.
+
+## What the protocol carries
+
+Each MCP tool is registered with the JSON Schema of its Pydantic input model (`additionalProperties: false`) and, as its output schema, the result envelope with that tool's concrete output type. Tools are annotated read-only and idempotent. The envelope is returned as structured content and, for clients that do not read structured content, as the same JSON in a text block. A failed call sets the protocol's error flag *and* still carries the typed envelope, so a generic client sees an error and a DeciSense agent sees the error code.
 
 ## Execution contract
 

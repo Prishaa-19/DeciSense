@@ -28,6 +28,8 @@ class QueryRunner(Protocol):
 
     def fetchone(self, sql: str, params: list[Any] | None = None) -> tuple[Any, ...] | None: ...
 
+    def fetchdicts(self, sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]: ...
+
 
 @dataclass
 class AnalysisContext:

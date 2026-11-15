@@ -12,7 +12,7 @@ from decisense import __version__
 from decisense.api.context import AppContext, build_context
 from decisense.api.errors import install_error_handlers
 from decisense.api.middleware import RequestContextMiddleware
-from decisense.api.routes import datasets, health
+from decisense.api.routes import datasets, health, tools
 from decisense.common.config import Settings
 from decisense.common.logging import configure_logging, get_logger
 
@@ -58,6 +58,7 @@ def create_app(settings: Settings | None = None, context: AppContext | None = No
     install_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(datasets.router, prefix=API_PREFIX)
+    app.include_router(tools.router, prefix=API_PREFIX)
     return app
 
 

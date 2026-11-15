@@ -31,6 +31,7 @@ from decisense.contracts.tools import ElasticityInput, ElasticityOutput, EntityE
 
 MIN_OBS = 30
 MIN_ENTITY_OBS = 12
+MAX_ENTITIES = 200
 MIN_PRICE_RANGE_PCT = 1.0
 CAUSAL_WARNING = (
     "This is an estimated statistical association from historical data, not a proven causal "
@@ -193,6 +194,19 @@ def calculate_elasticity(ctx: AnalysisContext, args: ElasticityInput) -> Elastic
             f"Elasticity needs at least {MIN_OBS} {args.grain}ly observations with sales; "
             f"{len(frame)} are available.",
             observations=len(frame),
+        )
+
+    # Each entity adds a fixed effect and a slope. Past a few hundred the model becomes slow
+    # and the long tail contributes almost no information, so keep the largest sellers.
+    entity_count = int(frame["entity"].nunique())
+    if entity_count > MAX_ENTITIES:
+        totals = frame.groupby("entity")["quantity"].sum().reset_index()
+        totals = totals.sort_values(["quantity", "entity"], ascending=[False, True])
+        keep = set(totals["entity"].head(MAX_ENTITIES))
+        frame = frame.loc[frame["entity"].isin(keep)].reset_index(drop=True)
+        notes.append(
+            f"Only the {MAX_ENTITIES} {entity} values with the most units were modelled; "
+            f"{entity_count - MAX_ENTITIES} smaller ones were left out."
         )
 
     # Is there any price movement to learn from?
