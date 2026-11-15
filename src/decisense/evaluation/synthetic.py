@@ -58,7 +58,9 @@ class PlantedTruth:
     decline_category_factor: float = 0.85
     decline_region: str = "West"
     decline_region_factor: float = 0.45
-    spike_week_start: date = date(2025, 11, 24)
+    # A one-off event (think: a product going viral). Deliberately not in the holiday season:
+    # a spike in late November would be indistinguishable from yearly seasonality.
+    spike_week_start: date = date(2025, 5, 12)
     spike_factor: float = 2.0
     outage_week_start: date = date(2025, 3, 10)
     outage_channel: str = "Online"

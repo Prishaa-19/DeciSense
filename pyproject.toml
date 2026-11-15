@@ -18,6 +18,7 @@ dependencies = [
     "openpyxl>=3.1",
     "sqlglot>=25",
     "statsmodels>=0.14",
+    "scipy>=1.11",
     "langgraph>=0.2",
     "fastmcp>=2.0",
     "structlog>=24.1",
@@ -27,7 +28,6 @@ dependencies = [
 [project.optional-dependencies]
 anthropic = ["anthropic>=0.40"]
 postgres = ["psycopg[binary]>=3.2"]
-prophet = ["prophet>=1.1"]
 otel = [
     "opentelemetry-sdk>=1.25",
     "opentelemetry-exporter-otlp-proto-http>=1.25",
@@ -73,7 +73,7 @@ files = ["src/decisense"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["statsmodels.*", "duckdb.*", "sqlglot.*", "prophet.*", "pyarrow.*", "opentelemetry.*"]
+module = ["statsmodels.*", "scipy.*", "duckdb.*", "sqlglot.*", "pyarrow.*", "opentelemetry.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
