@@ -267,6 +267,8 @@ class AnalyzeTrendOutput(ToolOutput):
     grain: Grain
     points: list[TimePoint]
     n_periods: int
+    first_label: str | None = Field(default=None, description="First complete period")
+    last_label: str | None = Field(default=None, description="Last complete period")
     first_value: float | None
     last_value: float | None
     total_change_pct: float | None
@@ -308,6 +310,13 @@ class Contributor(BaseModel):
     contribution_pct: float | None = Field(
         description="This member's change as a percent of the total change (sums to 100 across all members)"
     )
+    comparison_share_pct: float | None = Field(
+        default=None,
+        description=(
+            "This member's share of the metric in the comparison period. A member whose "
+            "contribution is far above this share is over-represented in the change."
+        ),
+    )
 
 
 class DimensionContribution(BaseModel):
@@ -333,6 +342,11 @@ class PriceVolumeEffect(BaseModel):
     price_effect: float
     mix_effect: float
     total_change: float
+    volume_share_pct: float | None = Field(
+        default=None, description="Volume effect as a percent of the total change"
+    )
+    mix_share_pct: float | None = None
+    price_share_pct: float | None = None
     current_avg_price: float | None
     comparison_avg_price: float | None
     current_volume: float
@@ -379,6 +393,9 @@ class Anomaly(BaseModel):
     value: float
     expected: float
     deviation: float
+    deviation_pct: float | None = Field(
+        default=None, description="Deviation as a percent of the expected value"
+    )
     score: float = Field(description="Standardized deviation (z-like) under the chosen method")
     direction: Literal["high", "low"]
 
@@ -390,6 +407,7 @@ class DetectAnomaliesOutput(ToolOutput):
     method: AnomalyMethod
     threshold: float
     n_periods: int
+    anomaly_count: int = 0
     anomalies: list[Anomaly]
     series: list[TimePoint]
 
@@ -541,6 +559,10 @@ class ForecastOutput(ToolOutput):
     backtest_horizon: int
     forecast: list[ForecastPoint]
     forecast_total: float
+    total_is_average: bool = Field(
+        default=False,
+        description="True for ratio metrics, whose 'total' is the mean over the periods, not a sum",
+    )
     prior_equivalent_total: float | None = Field(
         description="Actual total of the last `horizon` periods"
     )

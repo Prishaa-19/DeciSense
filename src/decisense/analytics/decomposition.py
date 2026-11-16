@@ -113,6 +113,9 @@ def decompose_change(ctx: AnalysisContext, args: DecompositionInput) -> Decompos
                 contribution_pct=(
                     num(100.0 * (cur - cmp_) / total_change) if total_change != 0 else None
                 ),
+                comparison_share_pct=(
+                    num(100.0 * cmp_ / comparison_total) if comparison_total != 0 else None
+                ),
             )
             for member, (cur, cmp_) in members.items()
         ]
@@ -199,13 +202,22 @@ def _price_volume_mix(
         at_old_prices += (q1 - q0) * p0
         price_effect += (p1 - p0) * q1
 
+    total_change = r1_total - r0_total
+    mix_effect = at_old_prices - volume_effect
+
+    def share(effect: float) -> float | None:
+        return num(100.0 * effect / total_change) if total_change != 0 else None
+
     return PriceVolumeEffect(
         entity_column=entity,
         price_definition="revenue divided by units, per " + entity,
         volume_effect=req(volume_effect),
         price_effect=req(price_effect),
-        mix_effect=req(at_old_prices - volume_effect),
-        total_change=req(r1_total - r0_total),
+        mix_effect=req(mix_effect),
+        total_change=req(total_change),
+        volume_share_pct=share(volume_effect),
+        mix_share_pct=share(mix_effect),
+        price_share_pct=share(price_effect),
         current_avg_price=num(r1_total / q1_total),
         comparison_avg_price=num(p0_avg),
         current_volume=req(q1_total),

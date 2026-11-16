@@ -64,6 +64,10 @@ class PlanTask(BaseModel):
     tool: str
     arguments: dict[str, Any]
     rationale: str
+    purpose: str = Field(
+        default="",
+        description="Stable tag for the role this task plays, e.g. 'primary_comparison', 'yoy_check'",
+    )
     required: bool = Field(
         default=True, description="If a required task fails, the answer must be qualified"
     )
@@ -132,6 +136,21 @@ class Critique(BaseModel):
 # --------------------------------------------------------------------------- #
 
 
+class ImpactEstimate(BaseModel):
+    """Scenario arithmetic behind an expected-impact figure.
+
+    It is not a prediction. It states what a named scenario would be worth, computed by
+    code from evidence values, with the formula and inputs shown.
+    """
+
+    scenario: str
+    value: float
+    unit: str
+    formula: str
+    inputs: dict[str, float]
+    evidence_ids: list[str]
+
+
 class Recommendation(BaseModel):
     id: str
     priority: int = Field(ge=1)
@@ -140,6 +159,7 @@ class Recommendation(BaseModel):
     finding_ids: list[str] = Field(min_length=1)
     evidence_ids: list[str] = Field(min_length=1)
     expected_impact: str
+    impact: ImpactEstimate | None = None
     assumptions: list[str] = Field(default_factory=list)
     risk: str
     monitor: list[str] = Field(default_factory=list)

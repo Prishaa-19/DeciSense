@@ -66,6 +66,8 @@ def analyze_trend(ctx: AnalysisContext, args: AnalyzeTrendInput) -> AnalyzeTrend
         grain=args.grain,
         points=series.points,
         n_periods=n,
+        first_label=usable[0].label if usable else None,
+        last_label=usable[-1].label if usable else None,
         first_value=first,
         last_value=last,
         total_change_pct=pct_change(last, first),

@@ -145,6 +145,11 @@ def detect_anomalies(ctx: AnalysisContext, args: DetectAnomaliesInput) -> Detect
             value=req(values[i]),
             expected=req(expected[i]),
             deviation=req(values[i] - expected[i]),
+            deviation_pct=(
+                num(100.0 * (values[i] - expected[i]) / abs(expected[i]))
+                if expected[i] != 0
+                else None
+            ),
             score=req(scores[i], 3),
             direction="high" if values[i] > expected[i] else "low",
         )
@@ -164,6 +169,7 @@ def detect_anomalies(ctx: AnalysisContext, args: DetectAnomaliesInput) -> Detect
         method=method,
         threshold=num(threshold) or threshold,
         n_periods=len(points),
+        anomaly_count=len(anomalies),
         anomalies=anomalies,
         series=points,
         notes=notes,

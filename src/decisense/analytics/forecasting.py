@@ -328,6 +328,7 @@ def forecast_metric(ctx: AnalysisContext, args: ForecastInput) -> ForecastOutput
         backtest_horizon=backtest_horizon,
         forecast=forecast,
         forecast_total=forecast_total,
+        total_is_average=not metric.additive,
         prior_equivalent_total=prior_total,
         change_vs_prior_pct=pct_change(forecast_total, prior_total),
         year_ago_equivalent_total=year_ago_total,
