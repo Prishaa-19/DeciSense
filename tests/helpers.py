@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -93,3 +94,63 @@ def small_retail(seed: int = 3) -> pd.DataFrame:
                     }
                 )
     return pd.DataFrame(rows)
+
+
+# --------------------------------------------------------------------------- full pipeline
+
+
+class PipelineEnv:
+    """An application context with one ingested dataset and an open session."""
+
+    def __init__(self, ctx: Any, dataset_id: str, session_id: str) -> None:
+        self.ctx = ctx
+        self.dataset_id = dataset_id
+        self.session_id = session_id
+
+    @property
+    def dataset(self) -> Any:
+        stored = self.ctx.datasets.get(self.dataset_id)
+        assert stored is not None
+        return stored.meta
+
+    def run(self, question: str, llm: Any = None, **settings: Any) -> tuple[Any, list[Any]]:
+        """Run one question through the whole graph. Returns (record, evidence)."""
+        import asyncio
+
+        from decisense.common.clock import utcnow
+        from decisense.common.ids import new_id
+        from decisense.contracts.analysis import AnalysisRecord, AnalysisStatus
+        from decisense.orchestration.runner import AnalysisRunner
+
+        record = AnalysisRecord(
+            id=new_id("an"), session_id=self.session_id, dataset_id=self.dataset_id,
+            question=question, status=AnalysisStatus.QUEUED, created_at=utcnow(),
+        )  # fmt: skip
+        self.ctx.analyses.create(record, owner="anonymous")
+        runner = AnalysisRunner(
+            settings=self.ctx.settings.model_copy(update=settings),
+            executor=self.ctx.executor,
+            datasets=self.ctx.datasets,
+            analyses=self.ctx.analyses,
+            llm=llm,
+        )
+        done = asyncio.run(runner.run(record.id))
+        assert done is not None
+        return done, self.ctx.analyses.list_evidence(done.id)
+
+
+def make_env(directory: Path, csv: bytes, name: str = "dataset", **settings: Any) -> PipelineEnv:
+    from decisense.api.context import build_context
+    from decisense.common.config import Settings
+
+    values: dict[str, Any] = {
+        "app_env": "test",
+        "database_url": f"sqlite:///{(directory / 'meta.db').as_posix()}",
+        "storage_root": directory / "objects",
+        "log_level": "WARNING",
+        **settings,
+    }
+    ctx = build_context(Settings(_env_file=None, **values), llm=None, inline_jobs=True)  # type: ignore[arg-type]
+    meta = ctx.ingestion.ingest(filename=f"{name}.csv", data=csv, owner="anonymous", name=name)
+    session_id = ctx.sessions.create(owner="anonymous", dataset_id=meta.id, title="test")
+    return PipelineEnv(ctx, meta.id, session_id)

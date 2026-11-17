@@ -75,17 +75,21 @@ class AnalysisContext:
             )
         return self.profile.primary_date_column
 
+    def _coverage(self) -> tuple[date, date]:
+        self.date_column  # noqa: B018 - raises if there is no date column
+        coverage = self.profile.date_coverage()
+        assert coverage is not None
+        return coverage
+
     @property
     def data_start(self) -> date:
-        self.date_column  # noqa: B018 - raises if there is no date column
-        assert self.profile.date_range is not None
-        return self.profile.date_range.start.date()
+        """First day the data covers (for monthly data, the first day of the first month)."""
+        return self._coverage()[0]
 
     @property
     def data_end(self) -> date:
-        self.date_column  # noqa: B018
-        assert self.profile.date_range is not None
-        return self.profile.date_range.end.date()
+        """Last day the data covers (for monthly data, the last day of the last month)."""
+        return self._coverage()[1]
 
     # --- SQL fragments -----------------------------------------------------------
 

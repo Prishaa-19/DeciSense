@@ -571,6 +571,10 @@ class ForecastOutput(ToolOutput):
         default=None, description="Actual total of the same periods one year earlier"
     )
     change_vs_year_ago_pct: float | None = None
+    recent_change_vs_year_ago_pct: float | None = Field(
+        default=None,
+        description="Change of the last `horizon` actual periods against the same periods a year earlier",
+    )
     skill_vs_naive_pct: float | None = Field(
         description="Percent MAE improvement of the selected model over the naive baseline"
     )

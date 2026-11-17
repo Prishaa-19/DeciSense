@@ -12,7 +12,7 @@ from typing import Any
 
 from decisense.contracts.analysis import ChartSeries, ChartSpec
 from decisense.contracts.evidence import Evidence
-from decisense.evidence.formatting import GRAIN_ADJECTIVE, column_text, period_text
+from decisense.evidence.formatting import GRAIN_ADJECTIVE, column_text, filters_text, period_text
 
 MAX_BARS = 12
 MAX_CONTRIBUTION_CHARTS = 2
@@ -72,6 +72,7 @@ def _decomposition(ev: Evidence) -> list[ChartSpec]:
     charts: list[ChartSpec] = []
     now = period_text(d["current_period"]["label"])
     before = period_text(d["comparison_period"]["label"])
+    scope = filters_text((ev.provenance.input if ev.provenance else {}).get("filters"))
 
     # Most informative dimensions first: where the top member is most over-represented.
     def over_index(dimension: dict[str, Any]) -> float:
@@ -88,7 +89,7 @@ def _decomposition(ev: Evidence) -> list[ChartSpec]:
             _spec(
                 ev, len(charts) + 1, type="contribution",
                 title=f"Change in {d['label'].lower()} by {column_text(dimension['dimension'])}",
-                subtitle=f"{now} vs {before}", x_key="member", unit=d["unit"],
+                subtitle=f"{now} vs {before}{scope}", x_key="member", unit=d["unit"],
                 series=[ChartSeries(key="change", label=f"Change in {d['label'].lower()}")],
                 data=[
                     {
@@ -105,7 +106,7 @@ def _decomposition(ev: Evidence) -> list[ChartSpec]:
         charts.append(
             _spec(
                 ev, len(charts) + 1, type="waterfall", title="Price / volume / mix bridge",
-                subtitle=f"{before} to {now}", x_key="step", unit=d["unit"],
+                subtitle=f"{before} to {now}{scope}", x_key="step", unit=d["unit"],
                 series=[ChartSeries(key="value", label="Revenue")],
                 data=[
                     {"step": before, "value": d["comparison_value"], "kind": "total"},

@@ -336,3 +336,38 @@ def test_only_fraction_fields_may_be_quoted_as_percentages() -> None:
     assert keys("60.0%") == ["ev_2:segments.Champions.value_share"]
     assert keys("0.60%") == []
     assert keys("R-squared of 0.42") == ["ev_1:r_squared"]
+
+
+def test_numeric_category_labels_do_not_corrupt_or_trigger_the_check() -> None:
+    # A flag column has the values "0" and "1"; a store column has the value "404".
+    names = ("0", "1", "404", "Tablet 10in")
+    values = {"ev:contribution_pct": 90.5, "ev:other": 110.0}
+    # Masking the label "0" must not eat the zero inside 90.5 or 110.
+    assert [m.text for m in extract_numbers("0 accounts for 90.5% and 1 for 110", names)] == [
+        "90.5%",
+        "110",
+    ]
+    assert check_text("By promotion, 0 accounts for 90.5% of it.", values, names) == []
+    # A numeric label can be named without a calculation behind it...
+    assert check_text("Store 404 accounts for 90.5% of the decline.", values, names) == []
+    # ...but the same digits written as a quantity are still checked.
+    assert [i.fragment for i in check_text("Store 404 grew 404%.", values, names)] == ["404%"]
+    assert [m.text for m in extract_numbers("Tablet 10in grew 10.5%", names)] == ["10.5%"]
+
+
+def test_model_written_text_is_held_to_the_numbers_it_was_shown() -> None:
+    from decisense.evidence.grounding import stated_values
+
+    shown = ["Running Shoes scored 71.8 with revenue of 33.6K, up 1.0%, margin 52.8%."]
+    stated = stated_values(shown, ())
+    assert sorted(stated.values()) == [1.0, 52.8, 71.8, 33_600.0]
+    # Evidence behind the statement contains many more numbers, e.g. another product's 42.1% margin.
+    evidence = {"ev:members.Running Shoes.margin_pct": 52.8, "ev:members.Blender.margin_pct": 42.1}
+
+    # Against the raw evidence, an invented "42%" happens to match an unrelated value...
+    assert check_text("Expect a 42% uplift.", evidence) == []
+    # ...against what was actually stated, it does not.
+    assert [i.fragment for i in check_text("Expect a 42% uplift.", stated)] == ["42%"]
+    # Repeating a stated number, or rounding it more coarsely, is fine.
+    assert check_text("Margin is 52.8%, about 53%, on revenue of roughly 34K.", stated) == []
+    assert [i.fragment for i in check_text("Margin is 52.9%.", stated)] == ["52.9%"]

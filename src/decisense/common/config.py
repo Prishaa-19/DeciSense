@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     max_tool_calls: int = Field(default=24, ge=1)
     max_critic_loops: int = Field(default=2, ge=0)
     max_concurrent_analyses: int = Field(default=2, ge=1)
+    run_analyses_inline: bool = False  # run in the request instead of in the background
 
     # API
     api_key: SecretStr = SecretStr("")

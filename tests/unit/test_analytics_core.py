@@ -428,3 +428,23 @@ def test_dimension_performance_defaults_to_latest_complete_quarter(ctx: Analysis
     assert out.current_period.label == "2026-Q2"
     assert out.comparison_period.label == "2026-Q1"  # no data a year earlier
     assert any("preceding quarter" in n for n in out.notes)
+
+
+def test_monthly_table_treats_its_last_month_as_complete(tmp_path: Path) -> None:
+    # One row per month, stamped on the 1st. The data "ends" on 1 June, but June is covered.
+    months = pd.date_range("2025-01-01", periods=18, freq="MS")
+    frame = pd.DataFrame({"month": months, "sales": [100.0 + 5 * i for i in range(18)]})
+    with analysis_context(frame, tmp_path) as context:
+        assert context.profile.date_range is not None
+        assert context.profile.date_range.inferred_grain == "month"
+        assert context.data_end == date(2026, 6, 30)
+        out = analyze_trend(context, AnalyzeTrendInput(dataset_id=DS, metric="revenue"))
+        june = calculate_kpi(
+            context, CalculateKpiInput(dataset_id=DS, metric="revenue", period="2026-06")
+        )
+    assert out.last_period_partial is False
+    assert out.n_periods == 18
+    assert out.last_label == "2026-06"
+    assert june.value == 185.0
+    assert june.notes == []  # not flagged as partly covered
+    assert latest_complete_period("month", date(2026, 6, 30)) == "2026-06"

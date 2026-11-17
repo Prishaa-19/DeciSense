@@ -304,6 +304,13 @@ def forecast_metric(ctx: AnalysisContext, args: ForecastInput) -> ForecastOutput
         window = y[start : start + args.horizon]
         if len(window) == args.horizon:
             year_ago_total = req(aggregate(window))
+    # How the most recent periods compare with a year earlier: the forecast should be read
+    # against this, because a model can lag a recent change in level.
+    recent_yoy = None
+    if n >= m + args.horizon:
+        recent_yoy = pct_change(
+            aggregate(y[-args.horizon :]), aggregate(y[-args.horizon - m : n - m])
+        )
     if not metric.additive:
         notes.append("This metric is a ratio: totals are averages over the periods, not sums.")
 
@@ -333,6 +340,7 @@ def forecast_metric(ctx: AnalysisContext, args: ForecastInput) -> ForecastOutput
         change_vs_prior_pct=pct_change(forecast_total, prior_total),
         year_ago_equivalent_total=year_ago_total,
         change_vs_year_ago_pct=pct_change(forecast_total, year_ago_total),
+        recent_change_vs_year_ago_pct=recent_yoy,
         skill_vs_naive_pct=skill,
         interval_method=interval_method,
         notes=notes,

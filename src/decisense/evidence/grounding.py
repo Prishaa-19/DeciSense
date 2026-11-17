@@ -83,16 +83,34 @@ def _blank(text: str, pattern: re.Pattern[str]) -> str:
 def mask_labels(text: str, names: Iterable[str] = ()) -> str:
     """Replace labels with spaces (same length, so positions in the text are preserved)."""
     masked = text
-    for name in sorted(
-        {n for n in names if n and any(c.isdigit() for c in n)}, key=len, reverse=True
-    ):
-        masked = masked.replace(name, " " * len(name))
+    for name in sorted({n for n in names if _is_text_label(n)}, key=len, reverse=True):
+        # Whole occurrences only: a label must not erase part of a longer word or number.
+        pattern = re.compile(r"(?<![\w.])" + re.escape(name) + r"(?![\w])")
+        masked = _blank(masked, pattern)
     return _blank(masked, _LABELS)
+
+
+def _is_text_label(name: str) -> bool:
+    """A label that contains digits but is not itself a number, e.g. 'Tablet 10in'."""
+    return len(name) >= 2 and any(c.isdigit() for c in name) and any(c.isalpha() for c in name)
+
+
+def _numeric_labels(names: Iterable[str]) -> set[float]:
+    """Category labels that are plain numbers ('0', '1', '404'). They name things; they are
+    not quantities, so quoting one is not a claim that needs a calculation behind it."""
+    found: set[float] = set()
+    for name in names:
+        text = name.strip()
+        if text and text.replace(".", "", 1).isdigit():
+            found.add(float(text))
+    return found
 
 
 def extract_numbers(text: str, names: Iterable[str] = ()) -> list[NumberMention]:
     """Quantities stated in `text`. `names` are labels (e.g. product names) to ignore."""
     mentions: list[NumberMention] = []
+    names = list(names)
+    numeric_labels = _numeric_labels(names)
     for match in _NUMBER.finditer(mask_labels(text, names)):
         integer = match.group("int")
         fraction = match.group("frac") or ""
@@ -100,6 +118,8 @@ def extract_numbers(text: str, names: Iterable[str] = ()) -> list[NumberMention]
         plain = not fraction and not suffix and "," not in integer
         magnitude = float(integer.replace(",", "") + fraction)
         if plain and magnitude <= SMALL_INTEGER_LIMIT:
+            continue
+        if not suffix and not match.group("sign") and magnitude in numeric_labels:
             continue
         if plain and len(integer) == 4 and YEAR_RANGE[0] <= magnitude <= YEAR_RANGE[1]:
             continue
@@ -258,7 +278,7 @@ _DIRECTION_AFTER = re.compile(
 # Values whose sign means "went up" or "went down".
 _CHANGE_KEYS = (
     "percentage_change", "absolute_change", "total_change", "total_change_pct", "growth_pct",
-    "change_vs_prior_pct", "change_vs_year_ago_pct", "average_period_growth_pct", "deviation",
+    "change_vs_prior_pct", "change_vs_year_ago_pct", "recent_change_vs_year_ago_pct", "average_period_growth_pct", "deviation",
     "deviation_pct",
 )  # fmt: skip
 LOOK_BACK = 80
@@ -320,14 +340,35 @@ def evidence_names(evidence: Iterable[Evidence]) -> set[str]:
     return names
 
 
+def stated_values(texts: Iterable[str], names: Iterable[str] = ()) -> dict[str, float]:
+    """The numbers written in a set of source texts, keyed `stated:n`.
+
+    Text written by a language model is held to these: it may repeat a number it was
+    shown (at the same or coarser precision) and nothing else. That is much narrower
+    than every value in the evidence, which keeps a made-up figure from passing because
+    it happens to equal some unrelated value.
+    """
+    names = list(names)
+    found: dict[str, float] = {}
+    for text in texts:
+        for mention in extract_numbers(text, names):
+            found[f"stated:{len(found)}"] = mention.value
+    return found
+
+
 def check_text(
     text: str,
     values: Mapping[str, float],
     names: Iterable[str] = (),
     *,
     allow_causal: bool = False,
+    direction_values: Mapping[str, float] | None = None,
 ) -> list[GroundingIssue]:
-    """Run all three checks on a piece of text against a set of calculated values."""
+    """Run all three checks on a piece of text.
+
+    `values` are the numbers the text may state. `direction_values` are the signed
+    calculated values used to check direction words; they default to `values`.
+    """
     names = list(names)
     issues = [
         GroundingIssue(
@@ -353,6 +394,8 @@ def check_text(
             f"The wording around '{fragment}' contradicts the direction of the calculated change.",
             fragment,
         )
-        for fragment in direction_conflicts(text, values, names)
+        for fragment in direction_conflicts(
+            text, values if direction_values is None else direction_values, names
+        )
     ]
     return issues

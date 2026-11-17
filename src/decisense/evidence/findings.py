@@ -21,6 +21,7 @@ from decisense.evidence.formatting import (
     GRAIN_ADJECTIVE,
     coefficient,
     column_text,
+    count_noun,
     filters_text,
     join_names,
     p_value_text,
@@ -33,6 +34,8 @@ from decisense.evidence.formatting import (
 
 ANOMALY_CAVEAT = "An anomaly marks an unusual value; it does not explain what caused it."
 FORECAST_CAVEAT = "A forecast assumes that past patterns continue; it is an estimate, not a fact."
+MOMENTUM_CAVEAT = "The forecast may not reflect the recent change in level."
+MOMENTUM_GAP_POINTS = 5.0  # forecast vs recent year-over-year change, in percentage points
 OVER_INDEX_POINTS = 15.0  # contribution exceeds prior share by this many points => concentrated
 CONCENTRATION_MIN_CONTRIBUTION = 40.0
 _METHOD_TEXT = {
@@ -404,8 +407,9 @@ def _decomposition(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]
         else:
             driver = "both"
             text = "Both prices and the number and mix of units sold contributed materially to the change."
-        findings += [
-            fact,
+        findings.append(fact)
+        # Inside a drill-down the overall reading has already been stated once.
+        findings += [] if purpose == "drill_down" else [
             _finding(
                 ids, ev, ClaimType.INFERENCE, "price_volume_driver", text,
                 importance=0.7, facts={"driver": driver, "price_share_pct": bridge["price_share_pct"]},
@@ -644,20 +648,46 @@ def _forecast(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]:
     comparisons = []
     if d["change_vs_prior_pct"] is not None and d["prior_equivalent_total"] is not None:
         comparisons.append(
-            f"{pct(d['change_vs_prior_pct'], with_sign=True)} against the previous {horizon} "
-            f"{grain}(s) ({value_text(d['prior_equivalent_total'], unit)})"
+            f"{pct(d['change_vs_prior_pct'], with_sign=True)} against the previous "
+            f"{count_noun(horizon, grain)} ({value_text(d['prior_equivalent_total'], unit)})"
         )
-    if d["change_vs_year_ago_pct"] is not None and d["year_ago_equivalent_total"] is not None:
+    repeats_last_year = d["selected_model"] == "seasonal_naive"
+    if (
+        d["change_vs_year_ago_pct"] is not None
+        and d["year_ago_equivalent_total"] is not None
+        and not repeats_last_year
+    ):
         comparisons.append(
-            f"{pct(d['change_vs_year_ago_pct'], with_sign=True)} against the same {grain}(s) a year "
+            f"{pct(d['change_vs_year_ago_pct'], with_sign=True)} against the same period a year "
             f"earlier ({value_text(d['year_ago_equivalent_total'], unit)})"
         )
     if comparisons:
         findings.append(
             _finding(
                 ids, ev, ClaimType.FORECAST, "forecast_comparison",
-                "The forecast is " + " and ".join(comparisons) + ".",
+                "The forecast is " + " and ".join(comparisons) + "."
+                + (
+                    " The selected model repeats the values of the same period a year earlier."
+                    if repeats_last_year
+                    else ""
+                ),
                 importance=0.8, facts=facts, caveats=[FORECAST_CAVEAT],
+            )
+        )  # fmt: skip
+
+    recent, ahead = d.get("recent_change_vs_year_ago_pct"), d["change_vs_year_ago_pct"]
+    if recent is not None and ahead is not None and abs(ahead - recent) >= MOMENTUM_GAP_POINTS:
+        side = "below" if recent < 0 else "above"
+        lean = "optimistic" if ahead > recent else "pessimistic"
+        findings.append(
+            _finding(
+                ids, ev, ClaimType.INFERENCE, "forecast_momentum",
+                f"Over the last {count_noun(horizon, grain)}, {label.lower()} was {pct(abs(recent))} "
+                f"{side} the same period a year earlier, a change in level the forecast does not "
+                f"fully reflect. The forecast may therefore be {lean}.",
+                importance=0.85,
+                facts={"recent_change_vs_year_ago_pct": recent, "forecast_change_vs_year_ago_pct": ahead, "lean": lean},
+                caveats=[MOMENTUM_CAVEAT],
             )
         )  # fmt: skip
 
@@ -711,7 +741,7 @@ def _elasticity(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]:
         ids, ev, ClaimType.INFERENCE, "elasticity",
         f"The estimated price elasticity of demand{_scope(ev)} is {estimate:.2f} (95% confidence "
         f"interval {d['ci_low']:.2f} to {d['ci_high']:.2f}; {p_value_text(d['p_value'])}), from "
-        f"{d['n_obs']:,} {d['grain']}ly observations across {d['n_entities']} {entity} value(s): "
+        f"{d['n_obs']:,} {d['grain']}ly observations across {count_noun(d['n_entities'], entity + ' value')}: "
         f"a 1% higher price is associated with about {abs(estimate):.2f}% {direction} units sold.",
         importance=0.95, facts=facts, caveats=caveats,
     )  # fmt: skip

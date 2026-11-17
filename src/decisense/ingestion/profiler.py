@@ -71,11 +71,18 @@ def _infer_grain(
         return "day"
     if gap == 7:
         return "week"
-    if 28 <= gap <= 31:
+
+    # A table is monthly (quarterly, yearly) only if it has one date stamp per calendar
+    # month (quarter, year). The typical gap alone is not enough: a few scattered
+    # transactions can be a month apart on average.
+    def one_stamp_per(period: str) -> bool:
+        return int(days.dt.to_period(period).nunique()) == len(days)
+
+    if 28 <= gap <= 31 and one_stamp_per("M"):
         return "month"
-    if 89 <= gap <= 92:
+    if 89 <= gap <= 92 and one_stamp_per("Q"):
         return "quarter"
-    if 365 <= gap <= 366:
+    if 365 <= gap <= 366 and one_stamp_per("Y"):
         return "year"
     return "irregular"
 

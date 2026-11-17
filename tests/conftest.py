@@ -8,6 +8,7 @@ import pytest
 from decisense.api.context import AppContext, build_context
 from decisense.common.config import Settings
 from decisense.common.logging import configure_logging
+from tests.helpers import PipelineEnv
 
 
 def make_settings(tmp_path: Path, **overrides: object) -> Settings:
@@ -37,3 +38,28 @@ def ctx(settings: Settings) -> Iterator[AppContext]:
     context = build_context(settings)
     yield context
     context.close()
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session")
+def retail_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[PipelineEnv]:
+    """The bundled synthetic retail dataset, ingested once for the whole test session."""
+    from tests.helpers import make_env
+
+    csv = (REPO_ROOT / "data" / "sample" / "retail_synthetic.csv").read_bytes()
+    env = make_env(tmp_path_factory.mktemp("retail_env"), csv, "Retail (synthetic)")
+    yield env
+    env.ctx.close()
+
+
+@pytest.fixture(scope="session")
+def minimal_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[PipelineEnv]:
+    """A small table with no cost, price, units or customer columns."""
+    from tests.helpers import make_env
+
+    csv = (REPO_ROOT / "data" / "fixtures" / "store_sales_minimal.csv").read_bytes()
+    env = make_env(tmp_path_factory.mktemp("minimal_env"), csv, "Store sales")
+    yield env
+    env.ctx.close()

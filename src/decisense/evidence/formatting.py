@@ -100,6 +100,11 @@ def column_text(name: str) -> str:
     return name.replace("_", " ")
 
 
+def count_noun(count: int, noun: str) -> str:
+    """'3 months', '1 month'."""
+    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
+
+
 def join_names(names: list[str]) -> str:
     if not names:
         return ""

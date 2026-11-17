@@ -6,13 +6,18 @@ analysis records the hash it ran against, which makes results reproducible.
 
 from __future__ import annotations
 
-from datetime import datetime
+import calendar
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 PROFILE_VERSION = "1.0"
+
+
+def _month_end(year: int, month: int) -> date:
+    return date(year, month, calendar.monthrange(year, month)[1])
 
 
 class ColumnKind(StrEnum):
@@ -170,6 +175,29 @@ class DatasetProfile(BaseModel):
 
     def metric(self, name: str) -> MetricDefinition | None:
         return next((m for m in self.metrics if m.name == name), None)
+
+    def date_coverage(self) -> tuple[date, date] | None:
+        """First and last day the data covers, or None when there is no date column.
+
+        A table with one row per month, stamped on some day of that month, covers the whole
+        month: its last period is complete even though the last stamp is not the month's last
+        day. The same holds for quarterly and yearly tables. Daily, weekly and irregular data
+        is taken as covering exactly first..last (a weekly stamp may mark the start or the end
+        of its week, so nothing is assumed).
+        """
+        if self.date_range is None:
+            return None
+        first, last = self.date_range.start.date(), self.date_range.end.date()
+        grain = self.date_range.inferred_grain
+        if grain == "month":
+            return date(first.year, first.month, 1), _month_end(last.year, last.month)
+        if grain == "quarter":
+            start_month = 3 * ((first.month - 1) // 3) + 1
+            end_month = 3 * ((last.month - 1) // 3) + 3
+            return date(first.year, start_month, 1), _month_end(last.year, end_month)
+        if grain == "year":
+            return date(first.year, 1, 1), date(last.year, 12, 31)
+        return first, last
 
     @property
     def column_names(self) -> list[str]:
