@@ -208,13 +208,13 @@ The backend suite has 661 tests and runs in three to six minutes. They need no n
 
 ## Deployment
 
-`docker compose up --build` starts PostgreSQL, the API and the web app (http://localhost:3000). The images run as non-root users with health checks. CI (`.github/workflows/ci.yml`) runs every check above on each push. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`docker compose up --build` starts PostgreSQL, the API and the web app (http://localhost:3000). The images run as non-root users with health checks. CI (`.github/workflows/ci.yml`) runs every check above on each pull request. It also builds the images, starts the stack on PostgreSQL and runs `scripts/smoke_test.py`, a real analysis through the web app. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations
 
 Stated plainly, because the project's premise is not overstating things:
 
-- **Not run in this build:** the Docker images, the Compose stack and the PostgreSQL path were written but not run; Docker was not available on the development machine. Metadata access goes only through dialect-neutral SQLAlchemy, which limits the risk.
+- **Docker and PostgreSQL are verified in CI only.** The development machine had no Docker. The CI `docker` job builds both images, starts the stack on PostgreSQL and runs an end-to-end smoke test on every pull request. The full test suite itself runs on SQLite.
 - **Not run against a live model:** the Claude and OpenAI-compatible providers are tested against faked clients and transports, not against the live APIs; no API key was available. The LLM paths for the planner, critic and decision agent are tested end to end with a scripted model.
 - **The rule-based planner understands a limited vocabulary.** Questions phrased far outside it are classified less reliably without an LLM.
 - **Associations, not causes.** There is no causal-inference method, so the system never claims a cause; it says what changed and what moved together.

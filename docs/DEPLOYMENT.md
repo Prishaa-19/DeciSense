@@ -1,6 +1,6 @@
 # DeciSense — Deployment
 
-> **Status.** The Dockerfiles, Compose file and CI workflow are written but were **not built or run** in this environment: Docker is not installed on the development machine. The application itself (API, web app, MCP server) has been run and tested locally without containers.
+> **Status.** The images, the Compose stack and the PostgreSQL path are built and run by the CI `docker` job on every pull request: it starts the stack, waits for health checks and runs an end-to-end smoke test. They have not been run on a developer machine, which had no Docker.
 
 ## Shape
 
@@ -60,4 +60,5 @@ The local object store writes under `STORAGE_ROOT`. The `ObjectStore` protocol (
 `.github/workflows/ci.yml` runs on every push and pull request:
 
 - **backend:** `uv sync --frozen`, ruff format and lint, strict mypy, and the full pytest suite, including the evaluation thresholds;
-- **web:** `npm ci`, ESLint, `tsc --noEmit` and `next build`.
+- **web:** `npm ci`, ESLint, `tsc --noEmit` and `next build`;
+- **docker:** `docker compose up --build --wait` (PostgreSQL, API, web), then `python3 scripts/smoke_test.py http://localhost:3000 postgresql`. The smoke test checks that the API is healthy on PostgreSQL with all 13 tools. It then loads the sample dataset, analyses "Why did revenue decline in Q3?" over MCP, and verifies the answer, recommendations, charts, stored evidence with dataset hashes, and that every "Why?" chain reaches its SQL. Service logs are printed after every run.

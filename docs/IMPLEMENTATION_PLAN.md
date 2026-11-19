@@ -21,11 +21,11 @@ Last verified 2026-11-19 on `feat/decisense-mvp`:
 | 9 | Evaluation | Golden questions, oracles, harness, report, thresholds in CI | `decisense-eval` report generated; threshold test passes | done |
 | 10 | Hardening | Security and privacy review, error-path review, performance timings | Full suite, ruff, mypy clean | done: XLSX expansion limit, DuckDB memory cap, plan-time SQL screening, OpenTelemetry spans; open items listed in `docs/SECURITY.md` |
 | 11 | Documentation | README, API, data pipeline, security, deployment docs, evaluation results | Docs match the code | done |
-| 12 | Deployment | Dockerfiles, Compose (API + web + Postgres), CI workflow | Compose file validated where Docker is available | written; **not built or run** (no Docker on this machine) |
+| 12 | Deployment | Dockerfiles, Compose (API + web + Postgres), CI workflow | Compose file validated where Docker is available | done: images built and the stack run on PostgreSQL with an end-to-end smoke test, by the CI `docker` job |
 
 Phases 5 and 6 were built together in practice: the agents cannot produce findings without the evidence builders.
 
 ## Known constraints of the build environment
 
-- **No Docker and no PostgreSQL** on the development machine. The PostgreSQL path is exercised only through SQLAlchemy's dialect-neutral API. The container files are written but have not been built here.
+- **No Docker and no PostgreSQL** on the development machine. The containers and the PostgreSQL path are verified by the CI `docker` job. The test suite runs on SQLite.
 - **No LLM API key.** The Claude and OpenAI-compatible providers are tested against faked SDK clients and HTTP transports. Every LLM path in the agents is tested end to end with a scripted model, including adversarial answers. No test calls a live model.

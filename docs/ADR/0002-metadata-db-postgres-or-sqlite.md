@@ -14,5 +14,5 @@ Access metadata only through SQLAlchemy 2 ORM models (`storage/models.py`) using
 
 - `git clone`, `uv sync`, run — no database setup.
 - Tests run against SQLite in a temporary directory.
-- PostgreSQL remains the deployment target, but in this build it has **not been exercised on a live server** (none is available on the development machine). The risk is limited because no dialect-specific SQL is used.
+- PostgreSQL is the deployment target. It is exercised by the CI `docker` job, which runs the full stack and an end-to-end analysis against PostgreSQL 16. The test suite itself runs on SQLite. No dialect-specific SQL is used.
 - No migration tool yet. `create_all` does not alter existing tables, so a schema change currently means recreating the metadata database. Alembic is the planned next step and is listed under limitations.
