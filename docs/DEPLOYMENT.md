@@ -57,7 +57,7 @@ The local object store writes under `STORAGE_ROOT`. The `ObjectStore` protocol (
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request:
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
 
 - **backend:** `uv sync --frozen`, ruff format and lint, strict mypy, and the full pytest suite, including the evaluation thresholds;
 - **web:** `npm ci`, ESLint, `tsc --noEmit` and `next build`;
