@@ -105,6 +105,16 @@ def count_noun(count: int, noun: str) -> str:
     return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
 
 
+_FLAG_VALUES = {"0", "1", "true", "false", "yes", "no"}
+
+
+def member_text(dimension: str, member: str) -> str:
+    """A dimension value as a reader can understand it: '0' of 'promotion' -> 'promotion = 0'."""
+    if member.strip().lower() in _FLAG_VALUES:
+        return f"{column_text(dimension)} = {member}"
+    return member
+
+
 def join_names(names: list[str]) -> str:
     if not names:
         return ""

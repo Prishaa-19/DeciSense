@@ -24,6 +24,7 @@ from decisense.evidence.formatting import (
     count_noun,
     filters_text,
     join_names,
+    member_text,
     p_value_text,
     pct,
     period_text,
@@ -303,6 +304,7 @@ def _decomposition(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]
         if contribution is None or contribution <= 0:
             continue
         name = column_text(dimension["dimension"])
+        top_name = member_text(dimension["dimension"], top["member"])
         prior_share = top.get("comparison_share_pct")
         over_index = contribution - prior_share if prior_share is not None else None
         concentrated = (
@@ -312,7 +314,7 @@ def _decomposition(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]
         )
         if dimension["member_count"] > 6:
             leaders = [
-                f"{c['member']} ({pct(c['contribution_pct'])})"
+                f"{member_text(dimension['dimension'], c['member'])} ({pct(c['contribution_pct'])})"
                 for c in contributors[:3]
                 if c.get("contribution_pct") and c["contribution_pct"] > 0
             ]
@@ -322,19 +324,19 @@ def _decomposition(ev: Evidence, purpose: str, ids: FindingIds) -> list[Finding]
             )
         elif contribution > 100:
             statement = (
-                f"{prefix}{name}, {top['member']} {moved} by "
+                f"{prefix}{name}, {top_name} {moved} by "
                 f"{value_text(abs(top['absolute_change']), unit)}, more than the total {verb} of "
                 f"{value_text(abs(total), unit)}; other {name} values moved the other way."
             )
         elif concentrated:
             statement = (
-                f"{prefix}{name}, {top['member']} accounts for {pct(contribution)} of the {verb} in "
+                f"{prefix}{name}, {top_name} accounts for {pct(contribution)} of the {verb} in "
                 f"{label.lower()} ({signed(top['absolute_change'], unit)}), although it made up only "
                 f"{pct(prior_share)} of {label.lower()} in {before}."
             )
         else:
             statement = (
-                f"{prefix}{name}, the {verb} is spread roughly in line with size: {top['member']} "
+                f"{prefix}{name}, the {verb} is spread roughly in line with size: {top_name} "
                 f"accounts for {pct(contribution)} of it"
                 + (
                     f" and made up {pct(prior_share)} of {label.lower()} in {before}."

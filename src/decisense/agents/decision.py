@@ -312,8 +312,13 @@ class DecisionAgent:
             for evidence_id in finding.evidence_ids:
                 if evidence_id in weight:
                     weight[evidence_id] = max(weight[evidence_id], finding.importance)
+        # The forecast chart already plots the history, so a separate trend of it is redundant.
+        purposes = {t.id: t.purpose for t in data.plan.tasks}
+        has_forecast = any(e.provenance and e.provenance.tool == "forecast" for e in data.evidence)
         charts: list[ChartSpec] = []
         for item in sorted(data.evidence, key=lambda e: -weight[e.id]):
+            if has_forecast and purposes.get(item.task_id or "") == "trend_context":
+                continue
             charts += charts_from_evidence(item)
         return charts[:MAX_CHARTS]
 
