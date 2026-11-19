@@ -75,7 +75,9 @@ def test_lies_never_reach_the_user(retail_env: PipelineEnv) -> None:
     assert record.plan.planner == "llm"
     planned = [t.tool for t in record.plan.tasks if t.origin == "plan"]
     assert planned == ["compare_periods"]
-    assert record.plan.intent.missing_concepts == []  # invented metrics are not facts about the question
+    assert (
+        record.plan.intent.missing_concepts == []
+    )  # invented metrics are not facts about the question
     notes = " ".join(record.plan.notes)
     assert "unknown tool 'query_marketing_db'" in notes
     assert "'marketing_roi' cannot be calculated" in notes

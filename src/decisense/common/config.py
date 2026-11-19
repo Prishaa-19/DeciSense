@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     # Tools / orchestration
     tool_transport: Literal["mcp", "inprocess"] = "mcp"
     tool_timeout_seconds: float = Field(default=30, gt=0)
+    duckdb_memory_limit: str = Field(default="2GB", pattern=r"^\d+(\.\d+)?\s?(KB|MB|GB|TB)$")
     max_tool_calls: int = Field(default=24, ge=1)
     max_critic_loops: int = Field(default=2, ge=0)
     max_concurrent_analyses: int = Field(default=2, ge=1)

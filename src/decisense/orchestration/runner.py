@@ -19,6 +19,7 @@ from decisense.agents.support import trace
 from decisense.common.clock import utcnow
 from decisense.common.config import Settings
 from decisense.common.logging import get_logger, log_context
+from decisense.common.telemetry import set_attributes, span
 from decisense.contracts.analysis import (
     AgentName,
     AnalysisRecord,
@@ -101,8 +102,18 @@ class AnalysisRunner:
         record = self._analyses.get(analysis_id)
         if record is None or record.status is not AnalysisStatus.QUEUED:
             return record
-        with log_context(analysis_id=analysis_id, session_id=record.session_id):
-            return await self._run(record)
+        with (
+            log_context(analysis_id=analysis_id, session_id=record.session_id),
+            span("analysis", analysis_id=analysis_id, dataset_id=record.dataset_id) as current,
+        ):
+            done = await self._run(record)
+            set_attributes(
+                current,
+                status=done.status.value,
+                outcome=done.result.outcome.value if done.result else None,
+                tool_calls=len(done.task_outcomes),
+            )
+            return done
 
     async def _run(self, record: AnalysisRecord) -> AnalysisRecord:
         started = time.perf_counter()

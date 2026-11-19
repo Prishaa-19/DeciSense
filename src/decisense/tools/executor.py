@@ -24,6 +24,7 @@ from decisense.analytics.context import AnalysisContext
 from decisense.analytics.errors import AnalyticsError
 from decisense.common.clock import utcnow
 from decisense.common.logging import get_logger
+from decisense.common.telemetry import set_attributes, span
 from decisense.contracts.tools import (
     Provenance,
     ToolError,
@@ -34,7 +35,12 @@ from decisense.contracts.tools import (
 )
 from decisense.storage.object_store import ObjectStore
 from decisense.storage.repositories import DatasetRepository, StoredDataset, ToolCallRepository
-from decisense.storage.warehouse import DatasetConnection, QueryTimeoutError, open_dataset
+from decisense.storage.warehouse import (
+    DEFAULT_MEMORY_LIMIT,
+    DatasetConnection,
+    QueryTimeoutError,
+    open_dataset,
+)
 from decisense.tools.registry import ToolEnv, ToolRegistry, ToolSpec
 from decisense.tools.sql_guard import SqlRejectedError
 
@@ -84,6 +90,7 @@ class ToolExecutor:
         store: ObjectStore,
         *,
         timeout_seconds: float,
+        memory_limit: str = DEFAULT_MEMORY_LIMIT,
         audit: ToolCallRepository | None = None,
         max_workers: int = 8,
     ) -> None:
@@ -91,6 +98,7 @@ class ToolExecutor:
         self._datasets = datasets
         self._store = store
         self._timeout = timeout_seconds
+        self._memory_limit = memory_limit
         self._audit = audit
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="tool")
 
@@ -103,6 +111,17 @@ class ToolExecutor:
         self, tool: str, arguments: dict[str, Any], scope: ToolScope | None = None
     ) -> ToolResult:
         scope = scope or ToolScope()
+        with span(f"tool.{tool}", tool=tool, analysis_id=scope.analysis_id) as current:
+            result = self._execute(tool, arguments, scope)
+            set_attributes(
+                current,
+                ok=result.ok,
+                error_code=result.error.code.value if result.error else None,
+                queries=len(result.provenance.queries) if result.provenance else 0,
+            )
+            return result
+
+    def _execute(self, tool: str, arguments: dict[str, Any], scope: ToolScope) -> ToolResult:
         started = time.perf_counter()
         executed_at = utcnow()
         spec = self.registry.get(tool)
@@ -246,7 +265,9 @@ class ToolExecutor:
             )
             return spec.handler(env, args)
 
-        with open_dataset(self._store.local_path(stored.table_key)) as connection:
+        with open_dataset(
+            self._store.local_path(stored.table_key), memory_limit=self._memory_limit
+        ) as connection:
             with run.lock:
                 if run.cancelled:
                     raise QueryTimeoutError("Cancelled before the query started.")

@@ -296,3 +296,34 @@ def test_dataset_without_dates_warns_that_time_analysis_is_unavailable() -> None
 )
 def test_display_filenames_are_sanitised(raw: str, expected: str) -> None:
     assert safe_display_filename(raw) == expected
+
+
+def test_xlsx_that_expands_implausibly_is_rejected_before_parsing() -> None:
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "<Types/>")
+        archive.writestr(
+            "xl/worksheets/sheet1.xml", b"\0" * (20 * 1024 * 1024)
+        )  # compresses ~1000x
+    with pytest.raises(UploadRejectedError, match="compression ratio"):
+        parse_file("bomb.xlsx", buffer.getvalue(), **LIMITS)
+
+
+def test_duckdb_connection_has_a_fixed_memory_limit(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from decisense.storage.warehouse import open_dataset
+
+    path = tmp_path / "t.parquet"
+    pd.DataFrame({"a": [1, 2]}).to_parquet(path)
+    with open_dataset(path, memory_limit="256MB") as con:
+        limit = con.fetchone("SELECT current_setting('memory_limit')")
+        assert limit is not None
+        assert (
+            str(limit[0])
+            .replace(" ", "")
+            .upper()
+            .startswith(("256MB", "244.1MIB", "256.0MB", "244MIB"))
+        )
+        with pytest.raises(Exception, match=r"(?i)locked|cannot change"):
+            con.fetchall("SET memory_limit = '64GB'")

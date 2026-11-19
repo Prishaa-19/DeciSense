@@ -17,6 +17,7 @@ from typing import Any
 import duckdb
 
 TABLE_NAME = "dataset"
+DEFAULT_MEMORY_LIMIT = "2GB"
 
 
 class QueryTimeoutError(Exception):
@@ -61,9 +62,13 @@ class DatasetConnection:
 
 @contextmanager
 def open_dataset(
-    parquet_path: Path, *, timeout_seconds: float | None = None
+    parquet_path: Path,
+    *,
+    timeout_seconds: float | None = None,
+    memory_limit: str = DEFAULT_MEMORY_LIMIT,
 ) -> Iterator[DatasetConnection]:
-    con = duckdb.connect(":memory:")
+    # The limit is fixed at creation; with the configuration locked a query cannot raise it.
+    con = duckdb.connect(":memory:", config={"memory_limit": memory_limit})
     timer: threading.Timer | None = None
     try:
         con.execute(

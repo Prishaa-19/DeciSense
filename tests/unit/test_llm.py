@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from decisense.llm.anthropic_provider import DEFAULT_MODEL, AnthropicProvider
 from decisense.llm.base import LLMError, LLMRequest
-from decisense.llm.factory import FallbackProvider, build_llm
+from decisense.llm.factory import FallbackProvider, TracedProvider, build_llm
 from decisense.llm.openai_provider import OpenAICompatibleProvider
 from tests.conftest import make_settings
 from tests.fakes import ScriptedLLM
@@ -283,13 +283,15 @@ def test_factory_builds_what_the_settings_ask_for(tmp_path: Path) -> None:
     assert build_llm(make_settings(tmp_path)) is None
 
     claude = build_llm(make_settings(tmp_path, llm_provider="anthropic", llm_api_key="sk-ant-test"))
-    assert isinstance(claude, AnthropicProvider)
+    assert isinstance(claude, TracedProvider)
+    assert isinstance(claude._inner, AnthropicProvider)
     assert claude.model == "claude-opus-5-5"  # default when LLM_MODEL is empty
 
     other = build_llm(
         make_settings(tmp_path, llm_provider="openai", llm_model="vendor-model", llm_api_key="k")
     )
-    assert isinstance(other, OpenAICompatibleProvider)
+    assert isinstance(other, TracedProvider)
+    assert isinstance(other._inner, OpenAICompatibleProvider)
 
     with pytest.raises(LLMError) as excinfo:
         build_llm(make_settings(tmp_path, llm_provider="openai", llm_api_key="k"))
@@ -301,5 +303,6 @@ def test_factory_builds_what_the_settings_ask_for(tmp_path: Path) -> None:
             llm_fallback_provider="anthropic", llm_fallback_model="claude-sonnet-5-5",
         )
     )  # fmt: skip
-    assert isinstance(both, FallbackProvider)
+    assert isinstance(both, TracedProvider)
+    assert isinstance(both._inner, FallbackProvider)
     assert both.model == "claude-opus-5-5"

@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from decisense.common.config import Settings
 from decisense.common.logging import get_logger
+from decisense.common.telemetry import set_attributes, span
 from decisense.llm.anthropic_provider import AnthropicProvider
 from decisense.llm.base import LLMError, LLMProvider, LLMRequest, LLMResponse, StructuredResponse, T
 from decisense.llm.openai_provider import OpenAICompatibleProvider
@@ -51,6 +52,35 @@ class FallbackProvider:
             return replace(response, fallbacks=[self._note(error), *response.fallbacks])
 
 
+class TracedProvider:
+    """Adds a tracing span (prompt, model, tokens) around every call of another provider."""
+
+    def __init__(self, inner: LLMProvider) -> None:
+        self._inner = inner
+        self.name = inner.name
+        self.model = inner.model
+
+    async def generate(self, request: LLMRequest) -> LLMResponse:
+        with span(f"llm.{request.prompt_name}", prompt_version=request.prompt_version) as current:
+            response = await self._inner.generate(request)
+            set_attributes(
+                current, model=response.model, input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+            )  # fmt: skip
+            return response
+
+    async def generate_structured(
+        self, request: LLMRequest, schema: type[T]
+    ) -> StructuredResponse[T]:
+        with span(f"llm.{request.prompt_name}", prompt_version=request.prompt_version) as current:
+            response = await self._inner.generate_structured(request, schema)
+            set_attributes(
+                current, model=response.model, input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+            )  # fmt: skip
+            return response
+
+
 def _single(provider: str, model: str, settings: Settings) -> LLMProvider:
     key = settings.llm_api_key.get_secret_value()
     if provider == "anthropic":
@@ -75,6 +105,6 @@ def build_llm(settings: Settings) -> LLMProvider | None:
         return None
     primary = _single(settings.llm_provider, settings.llm_model, settings)
     if settings.llm_fallback_provider == "none":
-        return primary
+        return TracedProvider(primary)
     secondary = _single(settings.llm_fallback_provider, settings.llm_fallback_model, settings)
-    return FallbackProvider(primary, secondary)
+    return TracedProvider(FallbackProvider(primary, secondary))

@@ -17,7 +17,7 @@ jobs:
         with:
           version: "0.12.23"
       - name: Install
-        run: uv sync --frozen --python 3.11 --extra anthropic
+        run: uv sync --frozen --python 3.11 --extra anthropic --extra otel
       - name: Format
         run: uv run ruff format --check src tests scripts
       - name: Lint

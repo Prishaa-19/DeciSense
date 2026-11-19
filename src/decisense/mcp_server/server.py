@@ -131,6 +131,7 @@ def build_standalone(settings: Settings, owner: str = "anonymous") -> FastMCP:
         datasets,
         LocalObjectStore(settings.storage_root),
         timeout_seconds=settings.tool_timeout_seconds,
+        memory_limit=settings.duckdb_memory_limit,
         audit=ToolCallRepository(db),
     )
     return build_mcp_server(executor, ToolScope(owner=owner), datasets)

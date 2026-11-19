@@ -19,6 +19,9 @@ import pandas as pd
 from decisense.common.errors import UploadRejectedError, UploadTooLargeError
 
 FileType = Literal["csv", "xlsx"]
+MAX_XLSX_EXPANDED_BYTES = 1024 * 1024 * 1024  # 1 GB of XML is far beyond any real sheet
+MAX_XLSX_MEMBERS = 10_000
+MAX_XLSX_RATIO = 1000  # real spreadsheets compress around 10-30x
 
 _XLSX_MAGIC = b"PK\x03\x04"
 _OLE_MAGIC = b"\xd0\xcf\x11\xe0"  # legacy .xls
@@ -166,8 +169,33 @@ def _parse_csv(data: bytes) -> ParsedFile:
     return ParsedFile(frame=frame, file_type="csv", notes=notes)
 
 
+def _check_expansion(data: bytes) -> None:
+    """Refuse a workbook that would expand to far more than its upload size (a 'zip bomb')."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = archive.infolist()
+    except zipfile.BadZipFile as exc:
+        raise UploadRejectedError(
+            "The Excel workbook could not be read. It may be corrupted or password-protected."
+        ) from exc
+    expanded = sum(m.file_size for m in members)
+    if len(members) > MAX_XLSX_MEMBERS or expanded > MAX_XLSX_EXPANDED_BYTES:
+        raise UploadRejectedError(
+            "The workbook expands to an unreasonably large size and was not loaded. "
+            "Save it as CSV and upload again.",
+            details={"expanded_bytes": expanded, "members": len(members)},
+        )
+    for member in members:
+        if member.compress_size and member.file_size / member.compress_size > MAX_XLSX_RATIO:
+            raise UploadRejectedError(
+                "The workbook contains a part with an implausible compression ratio and was not "
+                "loaded. Save it as CSV and upload again."
+            )
+
+
 def _parse_xlsx(data: bytes) -> ParsedFile:
     notes: list[str] = []
+    _check_expansion(data)
     try:
         with pd.ExcelFile(io.BytesIO(data), engine="openpyxl") as workbook:
             sheets = workbook.sheet_names

@@ -84,6 +84,7 @@ def build_context(
         datasets,
         store,
         timeout_seconds=settings.tool_timeout_seconds,
+        memory_limit=settings.duckdb_memory_limit,
         audit=tool_calls,
     )
     provider = build_llm(settings) if isinstance(llm, _FromSettings) else llm

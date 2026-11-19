@@ -15,6 +15,7 @@ from decisense.api.middleware import RequestContextMiddleware
 from decisense.api.routes import analyses, datasets, health, sessions, tools
 from decisense.common.config import Settings
 from decisense.common.logging import configure_logging, get_logger
+from decisense.common.telemetry import configure_tracing
 
 log = get_logger(__name__)
 
@@ -24,6 +25,8 @@ API_PREFIX = "/api/v1"
 def create_app(settings: Settings | None = None, context: AppContext | None = None) -> FastAPI:
     settings = settings or (context.settings if context else Settings())
     configure_logging(settings.log_level, settings.log_format)
+    if settings.otel_endpoint:
+        configure_tracing(settings.otel_endpoint)
     ctx = context or build_context(settings)
 
     @asynccontextmanager
