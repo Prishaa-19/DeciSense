@@ -6,15 +6,15 @@
 START
   │
   ▼
-plan ──(unsupported / nothing to run)──────────────► finalize ─► END
+plan ──(unsupported / nothing to run)────────────────────────────────► decision ─► END
   │
   ▼
-data_analyst ─► ml_analyst ─► critic ──(passed, or budget exhausted)──► decision ─► finalize ─► END
-      ▲                         │
-      └──(follow-up tasks)──────┘      at most MAX_CRITIC_LOOPS times
+data_analyst ─► ml_analyst ─► synthesize ─► critic ──(passed, or budget spent)──► decision ─► END
+      ▲                                        │
+      └────────────(follow-up tasks)───────────┘      at most MAX_CRITIC_LOOPS times
 ```
 
-The graph is a LangGraph `StateGraph` over the Pydantic model `AnalysisState` (`orchestration/state.py`). Nodes run sequentially; each returns a partial state update. The runner persists the record after every node, which is how the UI gets live progress.
+The graph is a LangGraph `StateGraph` over the Pydantic model `AnalysisState` (`orchestration/state.py`), built in `orchestration/graph.py`. Nodes run sequentially; each returns a partial state update. `synthesize` draws inferences across evidence: seasonality check, concentration, and whether anomalies fall inside the compared periods (`evidence/synthesis.py`). The runner persists the record after every node, which is how the UI gets live progress. For an unsupported question, `decision` writes the refusal.
 
 Loops are bounded twice: `MAX_CRITIC_LOOPS` (default 2) caps critic round-trips, and `MAX_TOOL_CALLS` (default 24) caps total tool executions in one analysis. LangGraph's own recursion limit is set as a third backstop.
 
@@ -26,9 +26,9 @@ Each agent has one responsibility and a fixed tool allowlist. An agent that need
 
 - **Input:** the question, the dataset profile summary and metric catalog, the tool catalog.
 - **Output:** `AnalysisPlan` — an `Intent` and an ordered list of `PlanTask`s (`tool`, `arguments`, `agent`, `rationale`, `required`).
-- **How:** with an LLM configured, the planner requests the plan as structured output. Without one, or if the LLM call or validation fails, the rule-based planner classifies the question by keyword and expands a per-intent template. Both paths go through the same validator: unknown tools, columns and metrics are rejected; arguments are checked against the tool's input model; the number of tasks is capped.
+- **How:** with an LLM configured, the planner requests the plan as structured output. Without one, or if the LLM call or validation fails, the rule-based planner classifies the question by keyword and expands a per-intent template. Both paths go through the same validator: unknown tools, columns and metrics are rejected; arguments are checked against the tool's input model; tools with a precheck (`run_sql`) are screened by it, so a destructive query is never planned; the number of tasks is capped. Step titles are written by code from the tool and its arguments, never taken from the model.
 - **Period resolution is deterministic** in both paths. "Q3" with no year resolves to the most recent Q3 in the data; "last quarter" resolves to the last complete quarter. The LLM is not trusted to do date arithmetic.
-- **Refusal:** if the question needs a metric or concept the dataset has no columns for (profit without cost, advertising without any advertising column), the planner records `missing_concepts`. If nothing useful can be computed the intent is `unsupported` and the graph goes straight to `finalize`.
+- **Refusal:** if the question needs a metric or concept the dataset has no columns for (profit without cost, advertising without any advertising column), the planner records `missing_concepts`. If nothing useful can be computed the intent is `unsupported` and the graph goes straight to `decision`, which writes the refusal with the reason. A metric name the *model* invents is a dropped plan step (and a plan note), not a claim about the question.
 - **Tools:** none (it reads the profile that ingestion already produced).
 
 ### Data analyst
@@ -49,19 +49,19 @@ The two analysts are deliberately *bounded executors*, not free-roaming tool loo
 
 Runs deterministic checks first; they alone decide pass or fail.
 
-| Check | Fails when |
-|---|---|
-| `evidence_exists` | a finding cites an evidence id that does not exist |
-| `finding_has_evidence` | a finding has no evidence |
-| `numbers_grounded` | a number in a statement does not match any value in its cited evidence |
-| `claim_typing` | a forecast is typed as fact; an inference has no supporting facts |
-| `causal_language` | causal wording ("caused", "because of", "led to") appears without a causal method |
-| `required_tasks` | a required task failed and nothing covers it |
-| `intent_coverage` | the evidence types the intent needs are missing (e.g. root cause without a decomposition) |
-| `data_sufficiency` | tools reported too few periods or observations |
-| `conflicts` | two pieces of evidence disagree (e.g. quarter-over-quarter down, year-over-year up) — reported, not hidden |
+| Check (`checks_run`) | Fails when | Effect |
+|---|---|---|
+| `references` | a finding has no evidence, cites evidence that does not exist, or is an inference whose parent finding was removed | finding withheld (blocker) |
+| `grounding` | a number does not match its cited evidence at the precision written, causal wording is asserted, or a direction word contradicts the sign of the change | finding withheld (blocker) |
+| `claim_typing` | a statement backed by a forecast is labelled fact, or a model estimate is labelled fact | finding withheld (blocker) |
+| `required_tasks` | a planned step failed | warning; an optional step is info only |
+| `intent_coverage` | a tool the question needs did not run: the comparison for a root-cause question, its decomposition where one applies, the forecast for a forecast question, and so on | follow-up tasks if it was never planned; blocker if the core step ran and failed |
+| `conflicts` | the period-over-period and year-over-year comparisons point different ways | warning, stated as a limitation |
+| `data_sufficiency` | tools reported partial periods, few points, few backtest folds, or a forecast that lags a recent change | warning, stated as a limitation |
 
-If evidence is missing and a tool could supply it, the critic emits follow-up `PlanTask`s (origin `critic_followup`) and the graph loops. If nothing can supply it, the issue becomes a stated limitation and lowers confidence.
+The critic also proposes a **drill-down**. When a root-cause change is concentrated in one member (it accounts for at least half the change and is clearly over-represented), it re-runs the decomposition inside that member to show where the change sits within it.
+
+Follow-up tasks carry `origin: "critic_followup"` and loop the graph. When no loop or tool budget remains, missing evidence becomes a stated limitation and lowers confidence.
 
 With an LLM configured the critic may add advisory issues (`source: "llm"`). Advisory issues can lower the score; they cannot turn a deterministic failure into a pass.
 
@@ -100,7 +100,14 @@ class LLMProvider(Protocol):
     async def generate_structured(self, request: LLMRequest, schema: type[T]) -> StructuredResponse[T]: ...
 ```
 
-Implementations: `AnthropicProvider`, `OpenAICompatibleProvider`, and `FallbackProvider`, which wraps a primary and a secondary provider, retries transient errors with backoff, and records which model answered. Agents receive `LLMProvider | None`; `None` selects the rule-based baseline. Model name, prompt version and token usage for every call go into the trace and `RunMetadata`.
+Implementations:
+
+- **`AnthropicProvider`:** the official SDK, structured output through `messages.parse`, explicit effort, server-side refusal fallback. The SDK retries transient errors.
+- **`OpenAICompatibleProvider`:** HTTP with its own bounded exponential backoff.
+- **`FallbackProvider`:** switches to a second model when the first fails for any reason, and records the switch.
+- **`TracedProvider`:** adds an OpenTelemetry span per call.
+
+Text a model writes for the user is checked against the numbers it was shown (`evidence/grounding.py:stated_values`). Agents receive `LLMProvider | None`; `None` selects the rule-based baseline. Model name, prompt version and token usage for every call go into the trace and `RunMetadata`.
 
 ## Trace, not chain-of-thought
 

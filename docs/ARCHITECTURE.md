@@ -13,9 +13,9 @@
         │
         └── Job runner ──► LangGraph orchestrator
                                │
-          plan ─► data analyst ─► ML analyst ─► critic ─► decision ─► finalize
-                    │               │             │ ▲
-                    │               │             └─┘ bounded follow-up loop
+          plan ─► data analyst ─► ML analyst ─► synthesize ─► critic ─► decision
+                    │               │                          │ ▲
+                    │               │                          └─┘ bounded follow-up loop
                     ▼               ▼
                   ToolClient (MCP protocol, in-memory transport)
                                │
@@ -126,7 +126,7 @@ Details in `docs/SECURITY.md`.
 
 ## 10. Observability
 
-structlog with context variables: `request_id`, `session_id`, `analysis_id`, `agent`, `tool`. Every tool call, LLM call, retry and fallback is also a `TraceEvent` on the analysis record, which is what the UI's trace view shows. Durations are recorded for upload, profiling, each tool, each LLM call and the whole analysis. When `OTEL_ENDPOINT` is set and the `otel` extra is installed, the same steps are exported as OpenTelemetry spans.
+structlog with context variables: `request_id`, `session_id`, `analysis_id`, `agent`, `tool`. Every tool call, LLM call, retry and fallback is also a `TraceEvent` on the analysis record, which is what the UI's trace view shows. Durations are recorded for upload, profiling, each tool, each LLM call and the whole analysis. When `OTEL_ENDPOINT` is set and the `otel` extra is installed, spans are exported over OTLP/HTTP: one per analysis, one per tool call and one per LLM call, in a single trace (`common/telemetry.py`). Span attributes are identifiers, names, counts and statuses, never data.
 
 ## 11. Reproducibility
 

@@ -44,10 +44,11 @@ Each MCP tool is registered with the JSON Schema of its Pydantic input model (`a
 
 Every call, by either path, goes through `ToolExecutor`:
 
+0. (When a plan is validated, before any call) arguments are validated, catalog names checked, and a tool's optional `precheck` run. For `run_sql` that is the SQL guard, so a rejected query never becomes a task.
 1. Look up the tool; unknown name → `unknown_tool`.
 2. Check the caller's dataset allowlist (session isolation) → `access_denied`.
 3. Validate arguments against the input model (`extra="forbid"`) → `invalid_input`.
-4. Load the dataset into an isolated in-memory DuckDB connection.
+4. Load the dataset into an isolated in-memory DuckDB connection with a fixed memory limit (`DUCKDB_MEMORY_LIMIT`).
 5. Run the handler under `TOOL_TIMEOUT_SECONDS`; on expiry the DuckDB query is interrupted → `timeout`.
 6. Validate the handler's return value against the output model.
 7. Return a `ToolResult` envelope and write a `tool_calls` audit row.

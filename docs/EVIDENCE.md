@@ -57,7 +57,7 @@ The brief's longer chain (Dataset → Analysis → Metric → Observation → Ev
 3. **Claim typing.** Statements backed by `forecast` evidence must be typed `forecast`. Facts must rest on non-model evidence.
 4. **Causal language.** Causal verbs are rejected unless the evidence comes from a causal method — and the MVP has none, so associations are always worded as associations.
 
-Rule-generated text passes these checks by construction; the tests prove it. LLM-written text is the reason the checks exist: if a rewrite fails, it is discarded and the rule-generated text is used.
+Rule-generated text passes these checks by construction; the tests prove it for every tool. LLM-written text is the reason the checks exist, and it is held to a stricter standard. Its numbers are compared with the numbers that were **stated to the model** (the findings and draft recommendations it was given), not with every raw value in the evidence. A made-up figure therefore cannot pass just because it happens to equal some unrelated calculated value; direction words are still checked against the signed evidence values. If a rewrite fails, it is discarded and the rule-generated text is used.
 
 ## Unsupported claims
 
