@@ -204,7 +204,7 @@ uv run decisense-eval             # benchmark; rewrites the results in docs/EVAL
 cd apps/web && npm run lint && npm run typecheck && npm run build
 ```
 
-The backend suite has 661 tests and runs in three to six minutes. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
+The backend suite has 661 tests. It takes under two minutes in CI and several minutes on a laptop. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
 
 ## Deployment
 

@@ -96,8 +96,11 @@ Factors that do not apply to an analysis are dropped and the remaining weights r
 class LLMProvider(Protocol):
     name: str
     model: str
+
     async def generate(self, request: LLMRequest) -> LLMResponse: ...
-    async def generate_structured(self, request: LLMRequest, schema: type[T]) -> StructuredResponse[T]: ...
+    async def generate_structured(
+        self, request: LLMRequest, schema: type[T]
+    ) -> StructuredResponse[T]: ...
 ```
 
 Implementations:

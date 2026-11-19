@@ -81,7 +81,9 @@ def main() -> None:
         if analysis["status"] in ("completed", "failed", "cancelled"):
             break
         time.sleep(1)
-    check(analysis.get("status") == "completed", f"analysis completed ({analysis.get('error')})")
+    status = analysis.get("status")
+    detail = "" if status == "completed" else f" (status {status}: {analysis.get('error')})"
+    check(status == "completed", f"analysis completed{detail}")
 
     result = analysis["result"]
     check(result["outcome"] == "answered", "question answered")
