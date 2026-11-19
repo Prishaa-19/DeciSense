@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.23"
+      - name: Install
+        run: uv sync --frozen --python 3.11 --extra anthropic --extra otel
+      - name: Format
+        run: uv run ruff format --check src tests scripts
+      - name: Lint
+        run: uv run ruff check src tests scripts
+      - name: Type check
+        run: uv run mypy
+      - name: Tests (unit, integration, MCP, agent, evaluation, end-to-end)
+        run: uv run pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  # Builds both images and runs the whole stack (PostgreSQL + API + web) as it would be
+  # deployed, then drives a real analysis through the web app's proxy.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Docker versions
+        run: docker version --format '{{.Server.Version}}' && docker compose version
+      - name: Build images and start the stack
+        run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Smoke test through the web app, on PostgreSQL
+        run: python3 scripts/smoke_test.py http://localhost:3000 postgresql
+      - name: Service logs
+        if: always()
+        run: docker compose logs --no-color --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,14 @@
+.git
+.venv
+.decisense
+**/__pycache__
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+apps/web/node_modules
+apps/web/.next
+reports
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo

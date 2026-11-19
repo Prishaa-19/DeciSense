@@ -1,0 +1,53 @@
+# Local production-like stack: PostgreSQL + API + web.
+#   docker compose up --build        then open http://localhost:3000
+# Secrets come from .env (see .env.example); nothing secret is written here.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: decisense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-decisense}
+      POSTGRES_DB: decisense
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U decisense -d decisense"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://decisense:${POSTGRES_PASSWORD:-decisense}@db:5432/decisense
+      CORS_ORIGINS: http://localhost:3000
+    volumes:
+      - objects:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    environment:
+      DECISENSE_API_URL: http://api:8000
+      DECISENSE_API_KEY: ${API_KEY:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  objects:
