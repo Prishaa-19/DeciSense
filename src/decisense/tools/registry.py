@@ -30,6 +30,8 @@ class ToolEnv:
 
 
 Handler = Callable[[ToolEnv, Any], ToolOutput]
+# (validated arguments, dataset column names) -> reason the call cannot run, or None
+Precheck = Callable[[Any, list[str]], str | None]
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,7 @@ class ToolSpec:
     handler: Handler
     evidence_type: EvidenceType
     needs_connection: bool = True
+    precheck: Precheck | None = None  # cheap check run when a plan is validated
 
     def envelope_model(self) -> type[BaseModel]:
         """Pydantic model of the `ToolResult` envelope with this tool's concrete output type."""

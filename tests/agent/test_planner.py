@@ -350,7 +350,9 @@ def test_partly_valid_llm_plan_keeps_the_valid_steps(retail_env: PipelineEnv) ->
     result, _ = plan(retail_env, "How did Q3 go?", llm)
     assert result.planner == "llm"
     assert [t.tool for t in result.tasks] == ["compare_periods"]
-    assert "nps" in result.intent.missing_concepts
+    assert (
+        result.intent.missing_concepts == []
+    )  # an invented metric is not a fact about the question
     assert any("cannot be calculated" in n for n in result.notes)
 
 

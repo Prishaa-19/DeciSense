@@ -32,5 +32,4 @@ out/
 Thumbs.db
 
 # Reports generated locally
-reports/*.json
-!reports/.gitkeep
+reports/*_llm.json

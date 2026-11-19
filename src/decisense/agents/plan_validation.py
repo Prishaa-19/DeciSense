@@ -108,6 +108,11 @@ def validate_tasks(
             location = ".".join(str(p) for p in first["loc"]) or "arguments"
             result.notes.append(f"Dropped '{raw.title}': invalid {location} ({first['msg']}).")
             continue
+        if spec.precheck is not None:
+            reason = spec.precheck(validated, profile.column_names)
+            if reason:
+                result.notes.append(f"Dropped '{raw.title}': {reason}")
+                continue
         normalized = validated.model_dump(mode="json", exclude_defaults=True)
         normalized["dataset_id"] = dataset_id
         problem = _problem(normalized, profile)

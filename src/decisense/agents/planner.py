@@ -163,9 +163,6 @@ class Planner:
         profile: DatasetProfile,
     ) -> PlanResult:
         notes = [*notes, *validated.notes]
-        for metric in validated.unavailable_metrics:
-            if metric not in intent.missing_concepts:
-                intent.missing_concepts.append(metric)
         if intent.category is not IntentCategory.UNSUPPORTED and not validated.tasks:
             intent.category = IntentCategory.UNSUPPORTED
             intent.wants_recommendation = False
@@ -308,12 +305,7 @@ class Planner:
             is_causal_question=answer.is_causal_question or parsed.is_causal,
             wants_recommendation=answer.wants_recommendation and category not in NO_RECOMMENDATION,
             missing_concepts=list(
-                dict.fromkeys(
-                    [
-                        *parsed.missing_concepts,
-                        *(c.strip()[:80] for c in answer.missing_concepts if c.strip()),
-                    ]
-                )
+                dict.fromkeys([*parsed.missing_concepts, *_concepts(answer.missing_concepts)])
             ),
             unsupported_reason=reason if category is IntentCategory.UNSUPPORTED else None,
         )
@@ -344,6 +336,16 @@ class Planner:
                 )
             )
         return intent, tasks
+
+
+def _concepts(items: list[str]) -> list[str]:
+    """Missing-data labels from the model: short noun phrases only, no numbers or causes."""
+    kept = []
+    for item in items:
+        text = " ".join(item.split())
+        if 0 < len(text) <= 60 and len(text.split()) <= 6 and not check_text(text, {}):
+            kept.append(text.lower())
+    return kept[:3]
 
 
 def _purpose(tool: str, arguments: dict[str, Any], seen_primary: bool) -> str:

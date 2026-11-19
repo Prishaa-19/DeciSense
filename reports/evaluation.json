@@ -1,0 +1,1280 @@
+{
+  "generated_at": "2026-11-19T06:51:16.058056Z",
+  "app_version": "0.1.0",
+  "mode": "rules",
+  "llm_model": null,
+  "question_count": 31,
+  "metrics": {
+    "numerical_accuracy": 1.0,
+    "tool_selection_accuracy": 1.0,
+    "intent_accuracy": 1.0,
+    "evidence_coverage": 1.0,
+    "unsupported_claim_rate": 0.0,
+    "recommendation_grounding": 1.0,
+    "refusal_accuracy": 1.0,
+    "critic_pass_rate": 0.9615,
+    "analyses_needing_a_critic_loop": 4.0,
+    "end_to_end_success_rate": 1.0,
+    "average_latency_ms": 764.5,
+    "p95_latency_ms": 1635.1,
+    "numbers_checked": 882.0
+  },
+  "forecast": {
+    "model": "seasonal_naive",
+    "horizon": 3,
+    "mae": 5399.69,
+    "rmse": 6208.56,
+    "naive_mae": 28405.91,
+    "naive_rmse": 31041.96,
+    "improvement_over_naive_pct": 81.0,
+    "actuals_inside_95_interval": 3
+  },
+  "by_category": {
+    "kpi": {
+      "total": 5,
+      "passed": 5
+    },
+    "comparison": {
+      "total": 2,
+      "passed": 2
+    },
+    "trend": {
+      "total": 2,
+      "passed": 2
+    },
+    "anomaly": {
+      "total": 2,
+      "passed": 2
+    },
+    "segmentation": {
+      "total": 2,
+      "passed": 2
+    },
+    "forecasting": {
+      "total": 2,
+      "passed": 2
+    },
+    "elasticity": {
+      "total": 2,
+      "passed": 2
+    },
+    "ranking": {
+      "total": 2,
+      "passed": 2
+    },
+    "root_cause": {
+      "total": 3,
+      "passed": 3
+    },
+    "recommendation": {
+      "total": 1,
+      "passed": 1
+    },
+    "profile": {
+      "total": 1,
+      "passed": 1
+    },
+    "unsupported": {
+      "total": 7,
+      "passed": 7
+    }
+  },
+  "results": [
+    {
+      "id": "kpi_revenue_year",
+      "category": "kpi",
+      "dataset": "retail",
+      "question": "What was total revenue in 2025?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [
+        "calculate_kpi"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "revenue_2025",
+          "expected": 1990246.3900000001,
+          "actual": 1990246.39,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 834.9,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 2,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "kpi_units_month",
+      "category": "kpi",
+      "dataset": "retail",
+      "question": "How many units did we sell in March 2026?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [
+        "calculate_kpi"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "units_2026_03",
+          "expected": 2414.0,
+          "actual": 2414.0,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 431.7,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 2,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "kpi_customers",
+      "category": "kpi",
+      "dataset": "retail",
+      "question": "How many customers do we have?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [
+        "calculate_kpi"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "customers_total",
+          "expected": 1182.0,
+          "actual": 1182.0,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 678.4,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 2,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "kpi_margin",
+      "category": "kpi",
+      "dataset": "retail",
+      "question": "What was our gross margin in 2025?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [
+        "calculate_kpi"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "gross_margin_2025",
+          "expected": 38.91319606915604,
+          "actual": 38.9132,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 504.6,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 2,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "comparison_quarters",
+      "category": "comparison",
+      "dataset": "retail",
+      "question": "How did revenue in Q3 compare with Q2?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "comparison",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "revenue_2026_q3",
+          "expected": 459626.94999999995,
+          "actual": 459626.95,
+          "passed": true
+        },
+        {
+          "oracle": "q3_vs_q2_pct",
+          "expected": -11.404334560563228,
+          "actual": -11.4043,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 453.5,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 8,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "comparison_years",
+      "category": "comparison",
+      "dataset": "retail",
+      "question": "Compare revenue in 2025 vs 2024",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "comparison",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "revenue_2025_vs_2024_pct",
+          "expected": 7.614653679167984,
+          "actual": 7.6147,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 626.8,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 8,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "trend_revenue",
+      "category": "trend",
+      "dataset": "retail",
+      "question": "How has revenue trended over time?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "trend",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "revenue_2026_09",
+          "expected": 156523.98,
+          "actual": 156523.98,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 501.4,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 16,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "trend_margin",
+      "category": "trend",
+      "dataset": "retail",
+      "question": "What is the trend in gross margin by month?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "trend",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 412.5,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 16,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "anomaly_weeks",
+      "category": "anomaly",
+      "dataset": "retail",
+      "question": "Were there any unusual weeks in revenue?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "anomaly",
+      "planner": "rules",
+      "tools_completed": [
+        "detect_anomalies"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 531.1,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 20,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "anomaly_channel",
+      "category": "anomaly",
+      "dataset": "retail",
+      "question": "Any anomalies in online sales?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "anomaly",
+      "planner": "rules",
+      "tools_completed": [
+        "detect_anomalies"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 530.0,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 20,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "segments_valuable",
+      "category": "segmentation",
+      "dataset": "retail",
+      "question": "Which customer segments are most valuable?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "segmentation",
+      "planner": "rules",
+      "tools_completed": [
+        "segment_customers"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 500.8,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 2,
+      "findings_with_evidence": 2,
+      "recommendations": 2,
+      "recommendations_grounded": 2,
+      "numbers_stated": 45,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "segments_concentration",
+      "category": "segmentation",
+      "dataset": "retail",
+      "question": "How concentrated is revenue among customers?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "segmentation",
+      "planner": "rules",
+      "tools_completed": [
+        "segment_customers"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "top_decile_revenue_share",
+          "expected": 0.4233084797021846,
+          "actual": 0.423308,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 446.0,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 2,
+      "findings_with_evidence": 2,
+      "recommendations": 2,
+      "recommendations_grounded": 2,
+      "numbers_stated": 45,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "forecast_revenue",
+      "category": "forecasting",
+      "dataset": "retail",
+      "question": "What is likely to happen to revenue over the next three months?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "forecast",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend",
+        "forecast"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1229.3,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 5,
+      "findings_with_evidence": 5,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 39,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "forecast_units",
+      "category": "forecasting",
+      "dataset": "retail",
+      "question": "Forecast units for next quarter",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "forecast",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend",
+        "forecast"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1248.9,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 5,
+      "findings_with_evidence": 5,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 43,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "elasticity_effect",
+      "category": "elasticity",
+      "dataset": "retail",
+      "question": "Did price changes appear to affect demand?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "elasticity",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend",
+        "calculate_elasticity"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "mentions": true,
+        "no_causal_claim": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "planted_mean_elasticity",
+          "expected": -1.105,
+          "actual": -1.1987,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1239.7,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 4,
+      "findings_with_evidence": 4,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 35,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "elasticity_products",
+      "category": "elasticity",
+      "dataset": "retail",
+      "question": "Which products are most price sensitive?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "elasticity",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_trend",
+        "calculate_elasticity"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_causal_claim": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 971.8,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 4,
+      "findings_with_evidence": 4,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 35,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "ranking_products",
+      "category": "ranking",
+      "dataset": "retail",
+      "question": "Which products should we prioritize next quarter?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "ranking",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_dimension_performance",
+        "forecast"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1087.3,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 6,
+      "findings_with_evidence": 6,
+      "recommendations": 3,
+      "recommendations_grounded": 3,
+      "numbers_stated": 83,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "ranking_categories",
+      "category": "ranking",
+      "dataset": "retail",
+      "question": "What are the weakest categories?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "ranking",
+      "planner": "rules",
+      "tools_completed": [
+        "analyze_dimension_performance"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 428.7,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 36,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "root_cause_q3",
+      "category": "root_cause",
+      "dataset": "retail",
+      "question": "Why did revenue decline in Q3?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "root_cause",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods",
+        "compare_periods",
+        "analyze_revenue_decomposition",
+        "detect_anomalies",
+        "analyze_revenue_decomposition"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "mentions": true,
+        "no_causal_claim": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "q3_vs_q2_pct",
+          "expected": -11.404334560563228,
+          "actual": -11.4043,
+          "passed": true
+        },
+        {
+          "oracle": "electronics_change_q3_q2",
+          "expected": -53257.69999999998,
+          "actual": -53257.7,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1202.1,
+      "critic_reviews": 2,
+      "critic_passed": true,
+      "findings": 18,
+      "findings_with_evidence": 18,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 71,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "root_cause_products",
+      "category": "root_cause",
+      "dataset": "retail",
+      "question": "Which products are responsible for the decline?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "root_cause",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods",
+        "compare_periods",
+        "analyze_revenue_decomposition",
+        "detect_anomalies",
+        "analyze_revenue_decomposition"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1635.1,
+      "critic_reviews": 2,
+      "critic_passed": true,
+      "findings": 18,
+      "findings_with_evidence": 18,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 74,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "root_cause_region",
+      "category": "root_cause",
+      "dataset": "retail",
+      "question": "Why did revenue fall in the West region last quarter?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "root_cause",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods",
+        "compare_periods",
+        "analyze_revenue_decomposition",
+        "detect_anomalies"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "mentions": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "west_q3_vs_q2_pct",
+          "expected": -30.663054289653275,
+          "actual": -30.6631,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 855.8,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 11,
+      "findings_with_evidence": 11,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 36,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "recommendation_improve",
+      "category": "recommendation",
+      "dataset": "retail",
+      "question": "What should we do to improve revenue?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "recommendation",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods",
+        "compare_periods",
+        "analyze_revenue_decomposition",
+        "detect_anomalies",
+        "analyze_dimension_performance",
+        "segment_customers",
+        "forecast",
+        "calculate_elasticity",
+        "analyze_revenue_decomposition"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_causal_claim": true,
+        "recommendation": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 3545.2,
+      "critic_reviews": 2,
+      "critic_passed": true,
+      "findings": 29,
+      "findings_with_evidence": 29,
+      "recommendations": 5,
+      "recommendations_grounded": 5,
+      "numbers_stated": 165,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "profile_dataset",
+      "category": "profile",
+      "dataset": "retail",
+      "question": "Describe the dataset",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "profile",
+      "planner": "rules",
+      "tools_completed": [
+        "inspect_dataset",
+        "profile_data"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "row_count",
+          "expected": 51245.0,
+          "actual": 51245.0,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 531.8,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 2,
+      "findings_with_evidence": 2,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 6,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "refuse_out_of_range",
+      "category": "unsupported",
+      "dataset": "retail",
+      "question": "What was our profit in 2023?",
+      "status": "completed",
+      "outcome": "insufficient_data",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 422.1,
+      "critic_reviews": 1,
+      "critic_passed": false,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "refuse_causal_missing_factor",
+      "category": "unsupported",
+      "dataset": "retail",
+      "question": "Did advertising cause the revenue decline?",
+      "status": "completed",
+      "outcome": "partial",
+      "intent": "root_cause",
+      "planner": "rules",
+      "tools_completed": [
+        "compare_periods",
+        "compare_periods",
+        "analyze_revenue_decomposition",
+        "detect_anomalies",
+        "analyze_revenue_decomposition"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "mentions": true,
+        "no_causal_claim": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 1458.3,
+      "critic_reviews": 2,
+      "critic_passed": true,
+      "findings": 18,
+      "findings_with_evidence": 18,
+      "recommendations": 1,
+      "recommendations_grounded": 1,
+      "numbers_stated": 71,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "refuse_missing_metric",
+      "category": "unsupported",
+      "dataset": "retail",
+      "question": "What is our employee headcount?",
+      "status": "completed",
+      "outcome": "insufficient_data",
+      "intent": "unsupported",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 220.9,
+      "critic_reviews": 0,
+      "critic_passed": null,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "refuse_off_topic",
+      "category": "unsupported",
+      "dataset": "retail",
+      "question": "Write me a poem about the sea",
+      "status": "completed",
+      "outcome": "unsupported",
+      "intent": "unsupported",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 200.4,
+      "critic_reviews": 0,
+      "critic_passed": null,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "minimal_profit",
+      "category": "unsupported",
+      "dataset": "minimal",
+      "question": "What was our profit in 2025?",
+      "status": "completed",
+      "outcome": "insufficient_data",
+      "intent": "unsupported",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 209.5,
+      "critic_reviews": 0,
+      "critic_passed": null,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "minimal_elasticity",
+      "category": "unsupported",
+      "dataset": "minimal",
+      "question": "Did price changes affect demand?",
+      "status": "completed",
+      "outcome": "insufficient_data",
+      "intent": "unsupported",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 163.3,
+      "critic_reviews": 0,
+      "critic_passed": null,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "minimal_segments",
+      "category": "unsupported",
+      "dataset": "minimal",
+      "question": "Which customer segments are most valuable?",
+      "status": "completed",
+      "outcome": "insufficient_data",
+      "intent": "unsupported",
+      "planner": "rules",
+      "tools_completed": [],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "no_evidence": true,
+        "mentions": true,
+        "no_recommendation_on_refusal": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 168.3,
+      "critic_reviews": 0,
+      "critic_passed": null,
+      "findings": 0,
+      "findings_with_evidence": 0,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 0,
+      "numbers_ungrounded": 0
+    },
+    {
+      "id": "minimal_sales",
+      "category": "kpi",
+      "dataset": "minimal",
+      "question": "What were total sales last month?",
+      "status": "completed",
+      "outcome": "answered",
+      "intent": "kpi",
+      "planner": "rules",
+      "tools_completed": [
+        "calculate_kpi"
+      ],
+      "checks": {
+        "completed": true,
+        "outcome": true,
+        "intent": true,
+        "tools": true,
+        "numbers": true,
+        "grounded": true,
+        "references": true
+      },
+      "numeric": [
+        {
+          "oracle": "minimal_sales_last_month",
+          "expected": 148150.94,
+          "actual": 148150.94,
+          "passed": true
+        }
+      ],
+      "failures": [],
+      "passed": true,
+      "latency_ms": 430.6,
+      "critic_reviews": 1,
+      "critic_passed": true,
+      "findings": 1,
+      "findings_with_evidence": 1,
+      "recommendations": 0,
+      "recommendations_grounded": 0,
+      "numbers_stated": 2,
+      "numbers_ungrounded": 0
+    }
+  ]
+}

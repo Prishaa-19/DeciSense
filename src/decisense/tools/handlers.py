@@ -28,7 +28,7 @@ from decisense.contracts.analysis import AgentName
 from decisense.contracts.dataset import ColumnRole
 from decisense.contracts.evidence import EvidenceType
 from decisense.tools.registry import ToolEnv, ToolRegistry, ToolSpec
-from decisense.tools.sql_guard import validate_select
+from decisense.tools.sql_guard import SqlRejectedError, validate_select
 
 MAX_EXAMPLE_VALUES = 8
 MAX_CELL_CHARS = 200
@@ -122,6 +122,15 @@ def run_sql(env: ToolEnv, args: t.RunSqlInput) -> t.RunSqlOutput:
     )
 
 
+def precheck_sql(args: t.RunSqlInput, columns: list[str]) -> str | None:
+    """Screen a query with the SQL guard before it is ever planned."""
+    try:
+        validate_select(args.sql, allowed_columns=set(columns), max_rows=args.max_rows)
+    except SqlRejectedError as exc:
+        return exc.reason
+    return None
+
+
 def default_registry() -> ToolRegistry:
     return ToolRegistry(
         [
@@ -167,6 +176,7 @@ def default_registry() -> ToolRegistry:
                 agents=(DATA,),
                 handler=run_sql,
                 evidence_type=EvidenceType.TABLE,
+                precheck=precheck_sql,
             ),
             ToolSpec(
                 name="calculate_kpi",

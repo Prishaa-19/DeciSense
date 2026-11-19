@@ -55,6 +55,25 @@ def primary_metric(
     return default_metric(profile, additive=additive)
 
 
+MAX_ATTRIBUTION_DIMENSIONS = 5
+MAX_ATTRIBUTION_MEMBERS = 200
+
+
+def attribution_dimensions(profile: DatasetProfile) -> list[str]:
+    """Dimensions worth attributing a change to: business-meaningful first, low cardinality."""
+    usable = [
+        c.name
+        for c in profile.columns
+        if c.name in profile.dimensions and 2 <= c.unique_count <= MAX_ATTRIBUTION_MEMBERS
+    ]
+    preferred = [
+        profile.semantic[m]
+        for m in ("category", "product", "region", "channel", "promotion")
+        if profile.semantic.get(m) in usable
+    ]
+    return list(dict.fromkeys([*preferred, *usable]))[:MAX_ATTRIBUTION_DIMENSIONS]
+
+
 def ranking_dimension(parsed: ParsedQuestion, profile: DatasetProfile) -> str | None:
     if parsed.dimensions:
         return parsed.dimensions[0]
@@ -323,7 +342,11 @@ def _root_cause(parsed: ParsedQuestion, profile: DatasetProfile, intent: Intent)
             "metric": metric, "current_period": current, "comparison_period": comparison,
         }  # fmt: skip
         if parsed.dimensions:
-            arguments["dimensions"] = parsed.dimensions[:4]
+            # The dimension the question names comes first; the usual ones follow, so that a
+            # concentration elsewhere (e.g. all the falling products are in one category) is seen.
+            arguments["dimensions"] = list(
+                dict.fromkeys([*parsed.dimensions, *attribution_dimensions(profile)])
+            )[:MAX_ATTRIBUTION_DIMENSIONS]
         tasks.append(
             RawTask(
                 "analyze_revenue_decomposition", _with_filters(parsed, **arguments),
@@ -524,7 +547,7 @@ REQUIRED_TOOLS: dict[IntentCategory, tuple[str, ...]] = {
     IntentCategory.COMPARISON: ("compare_periods",),
     IntentCategory.TREND: ("analyze_trend",),
     IntentCategory.ANOMALY: ("detect_anomalies",),
-    IntentCategory.ROOT_CAUSE: ("compare_periods",),
+    IntentCategory.ROOT_CAUSE: ("compare_periods", "analyze_revenue_decomposition"),
     IntentCategory.FORECAST: ("forecast",),
     IntentCategory.ELASTICITY: ("calculate_elasticity",),
     IntentCategory.RANKING: ("analyze_dimension_performance",),

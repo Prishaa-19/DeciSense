@@ -93,7 +93,7 @@ ANSWER_TOPICS: dict[IntentCategory, tuple[str, ...]] = {
     IntentCategory.RECOMMENDATION: ("period_change", "concentration", "contribution", "forecast"),
     IntentCategory.PROFILE: ("dataset", "data_quality"),
 }  # fmt: skip
-MAX_PER_TOPIC = {"contribution": 2, "period_change": 1, "kpi": 3}
+MAX_PER_TOPIC = {"contribution": 3, "period_change": 1, "kpi": 3}
 
 
 class LLMRecommendation(BaseModel):
@@ -242,7 +242,15 @@ class DecisionAgent:
             matches = [f for f in data.findings if f.topic == topic]
             matches.sort(key=lambda f: -f.importance)
             if topic == "contribution":
-                matches = [f for f in matches if f.facts.get("concentrated")]
+                # Concentrated movers, plus the breakdown the question asked for by name.
+                asked = set(intent.dimensions)
+                matches = [
+                    f
+                    for f in matches
+                    if (f.facts.get("concentrated") or f.facts.get("dimension") in asked)
+                    and not f.facts.get("is_drill_down")
+                ]
+                matches.sort(key=lambda f: (f.facts.get("dimension") not in asked, -f.importance))
             if topic == "period_change":
                 matches = [f for f in matches if f.facts.get("purpose") != "yoy_check"]
             chosen += matches[: MAX_PER_TOPIC.get(topic, 1)]

@@ -268,29 +268,41 @@ class Critic:
         completed = {o.tool for o in data.outcomes if o.status is TaskStatus.COMPLETED}
         attempted = {t.tool for t in data.plan.tasks}
         proposals: list[RawTask] = []
-        for tool in needed:
+        template: list[RawTask] | None = None
+        for index, tool in enumerate(needed):
+            core = index == 0  # the first tool is the one the answer cannot do without
             if tool in completed:
                 continue
+            if template is None:
+                _, template = rule_plan(
+                    parse_question(data.plan.question, data.profile), data.profile
+                )
+            in_template = any(t.tool == tool for t in template)
+            if not core and not in_template:
+                continue  # not applicable here, e.g. a ratio metric has no additive decomposition
+            name = tool.replace("_", " ")
             if tool in attempted:
                 issues.append(
                     CritiqueIssue(
-                        code="missing_core_evidence",
-                        severity=IssueSeverity.BLOCKER,
-                        message=f"The central calculation ({tool.replace('_', ' ')}) did not produce a result, "
-                        "so the question cannot be answered reliably.",
+                        code="missing_core_evidence" if core else "missing_supporting_evidence",
+                        severity=IssueSeverity.BLOCKER if core else IssueSeverity.WARNING,
+                        message=(
+                            f"The central calculation ({name}) did not produce a result, "
+                            "so the question cannot be answered reliably."
+                            if core
+                            else f"The {name} did not produce a result, so the answer is less complete."
+                        ),
                     )
                 )
                 continue
-            _, template = rule_plan(parse_question(data.plan.question, data.profile), data.profile)
-            additions = [t for t in template if t.tool == tool]
-            if additions:
-                proposals += additions
+            if in_template:
+                proposals += [t for t in template if t.tool == tool]
             else:
                 issues.append(
                     CritiqueIssue(
                         code="missing_core_evidence",
                         severity=IssueSeverity.BLOCKER,
-                        message=f"The plan did not include {tool.replace('_', ' ')}, which this question needs.",
+                        message=f"The plan did not include {name}, which this question needs.",
                     )
                 )
         return proposals
