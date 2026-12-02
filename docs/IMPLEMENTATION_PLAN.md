@@ -4,7 +4,7 @@ Phases run in order. Each ends with tests run, failures fixed, docs updated and 
 
 Last verified 2026-11-19 on `feat/decisense-mvp`:
 
-- backend: 661 tests pass; ruff (lint and format) and strict mypy are clean; the benchmark meets 31 of 31 golden questions;
+- backend: 666 tests pass; ruff (lint and format) and strict mypy are clean; the benchmark meets 31 of 31 golden questions;
 - web: ESLint, `tsc --noEmit` and `next build` pass.
 
 | # | Phase | Deliverables | Exit test | Status |
@@ -28,4 +28,4 @@ Phases 5 and 6 were built together in practice: the agents cannot produce findin
 ## Known constraints of the build environment
 
 - **No Docker and no PostgreSQL** on the development machine. The containers and the PostgreSQL path are verified by the CI `docker` job. The test suite runs on SQLite.
-- **No LLM API key.** The Claude and OpenAI-compatible providers are tested against faked SDK clients and HTTP transports. Every LLM path in the agents is tested end to end with a scripted model, including adversarial answers. No test calls a live model.
+- **No Claude API key.** The Claude provider is tested against a faked SDK client. The OpenAI-compatible provider was also run by hand against Gemini's free tier (29 of 31 benchmark questions; the run exposed three planner and decision defects, fixed with tests). Every LLM path in the agents is tested end to end with a scripted model, including adversarial answers. No automated test calls a live model.

@@ -374,12 +374,14 @@ def test_llm_refusal_of_an_answerable_question_is_overruled(retail_env: Pipeline
     assert result.intent.category is IntentCategory.KPI
 
 
-def test_llm_can_decline_a_question_the_rules_do_not_understand(retail_env: PipelineEnv) -> None:
-    refusal = llm_plan(
-        [], category="unsupported", metrics=[],
-        unsupported_reason="The dataset has 9,999 rows about llamas because of a mix-up.",
-    )  # fmt: skip
-    result, _ = plan(retail_env, "Tell me a joke", ScriptedLLM({"planner": [refusal]}))
+LLAMAS = llm_plan(
+    [], category="unsupported", metrics=[],
+    unsupported_reason="The dataset has 9,999 rows about llamas because of a mix-up.",
+)  # fmt: skip
+
+
+def test_llm_can_decline_a_question_that_names_no_metric(retail_env: PipelineEnv) -> None:
+    result, _ = plan(retail_env, "Tell me about the regions", ScriptedLLM({"planner": [LLAMAS]}))
     assert result.planner == "llm"
     assert result.intent.category is IntentCategory.UNSUPPORTED
     # The model's reason contained a number and a cause, so it is replaced by the standard sentence.
@@ -387,3 +389,42 @@ def test_llm_can_decline_a_question_the_rules_do_not_understand(retail_env: Pipe
         result.intent.unsupported_reason
         == "The available data is insufficient to answer this reliably."
     )
+
+
+@pytest.mark.parametrize(
+    ("env_name", "question", "expected"),
+    [
+        ("retail_env", "Tell me a joke", "does not appear to be about the uploaded dataset"),
+        ("minimal_env", "Which customer segments are most valuable?", "no customer identifier"),
+        (
+            "minimal_env",
+            "What was our profit in 2025?",
+            "sufficient information to calculate profit",
+        ),
+    ],
+)
+def test_when_the_llm_and_the_rules_both_decline_the_standard_refusal_is_used(
+    request: pytest.FixtureRequest, env_name: str, question: str, expected: str
+) -> None:
+    result, _ = plan(
+        request.getfixturevalue(env_name), question, ScriptedLLM({"planner": [LLAMAS]})
+    )
+    assert result.intent.category is IntentCategory.UNSUPPORTED
+    assert expected in (result.intent.unsupported_reason or "")
+
+
+def test_whether_to_recommend_is_decided_by_code_not_by_the_llm(retail_env: PipelineEnv) -> None:
+    why = llm_plan([COMPARE], category="root_cause", wants_recommendation=False)
+    result, _ = plan(retail_env, "Why did revenue decline in Q3?", ScriptedLLM({"planner": [why]}))
+    assert result.planner == "llm"
+    assert result.intent.wants_recommendation is True
+
+    lookup = llm_plan(
+        [("calculate_kpi", {"metric": "revenue", "period": "2025"})],
+        category="kpi", wants_recommendation=True,
+    )  # fmt: skip
+    result, _ = plan(
+        retail_env, "What was total revenue in 2025?", ScriptedLLM({"planner": [lookup]})
+    )
+    assert result.planner == "llm"
+    assert result.intent.wants_recommendation is False

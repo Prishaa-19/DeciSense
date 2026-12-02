@@ -8,7 +8,13 @@ from typing import Any
 import pytest
 
 from decisense.agents.critic import Critic, CriticInput, LLMConcern, LLMCritique
-from decisense.agents.decision import DecisionAgent, DecisionInput, LLMDecision, LLMRecommendation
+from decisense.agents.decision import (
+    CAUSAL_LIMIT,
+    DecisionAgent,
+    DecisionInput,
+    LLMDecision,
+    LLMRecommendation,
+)
 from decisense.agents.decision_rules import recommendation_values
 from decisense.agents.planner import LLMPlan, LLMTask
 from decisense.contracts.analysis import (
@@ -465,6 +471,19 @@ def test_llm_recommendations_are_checked_one_by_one(
         "LLM-proposed recommendation rejected",
         "LLM-proposed recommendation rejected",
     ]
+
+
+def test_llm_answer_keeps_the_caveats_the_question_requires(retail_env: PipelineEnv) -> None:
+    record, evidence = retail_env.run("Did advertising cause the revenue decline?")
+    assert record.result is not None
+    verified = record.result.findings[0].statement  # passes every check, but has no caveats
+    proposal = LLMDecision(executive_answer=verified, recommendations=[])
+    outcome = decide(record, evidence, retail_env, ScriptedLLM({"decision": [proposal]}))
+    answer = outcome.result.executive_answer
+    assert outcome.result.answer_authored_by == "llm"
+    assert answer.startswith(verified)
+    assert "The dataset has no data on advertising or marketing spend" in answer
+    assert answer.endswith(CAUSAL_LIMIT)
 
 
 def test_llm_cannot_add_recommendations_to_a_plain_lookup(retail_env: PipelineEnv) -> None:
