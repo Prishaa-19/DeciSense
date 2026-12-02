@@ -28,7 +28,8 @@ Each agent has one responsibility and a fixed tool allowlist. An agent that need
 - **Output:** `AnalysisPlan` — an `Intent` and an ordered list of `PlanTask`s (`tool`, `arguments`, `agent`, `rationale`, `required`).
 - **How:** with an LLM configured, the planner requests the plan as structured output. Without one, or if the LLM call or validation fails, the rule-based planner classifies the question by keyword and expands a per-intent template. Both paths go through the same validator: unknown tools, columns and metrics are rejected; arguments are checked against the tool's input model; tools with a precheck (`run_sql`) are screened by it, so a destructive query is never planned; the number of tasks is capped. Step titles are written by code from the tool and its arguments, never taken from the model.
 - **Period resolution is deterministic** in both paths. "Q3" with no year resolves to the most recent Q3 in the data; "last quarter" resolves to the last complete quarter. The LLM is not trusted to do date arithmetic.
-- **Refusal:** if the question needs a metric or concept the dataset has no columns for (profit without cost, advertising without any advertising column), the planner records `missing_concepts`. If nothing useful can be computed the intent is `unsupported` and the graph goes straight to `decision`, which writes the refusal with the reason. A metric name the *model* invents is a dropped plan step (and a plan note), not a claim about the question.
+- **Whether to recommend is decided by code** in both paths, from the kind of question and whether it asks for action. Models read that flag too literally and switched recommendations off unless asked for advice.
+- **Refusal:** if the question needs a metric or concept the dataset has no columns for (profit without cost, advertising without any advertising column), the planner records `missing_concepts`. If nothing useful can be computed the intent is `unsupported` and the graph goes straight to `decision`, which writes the refusal with the reason. When the model and the rules both decline, the rules' reason is used: it names what is missing in standard wording. A metric name the *model* invents is a dropped plan step (and a plan note), not a claim about the question.
 - **Tools:** none (it reads the profile that ingestion already produced).
 
 ### Data analyst
@@ -69,7 +70,7 @@ With an LLM configured the critic may add advisory issues (`source: "llm"`). Adv
 
 1. Builds the decision context: question, validated findings, forecast, assumptions, risks, evidence.
 2. Generates recommendation candidates from decision rules keyed on finding topics (for example: a concentrated negative contributor → targeted recovery action sized from the measured shortfall; an inelastic price response → a controlled price test; a forecast decline → a monitoring threshold). Expected-impact figures are computed from evidence values.
-3. With an LLM configured, asks it to rewrite and prioritize the candidates and to draft the executive answer. The output must cite finding ids; every number must match evidence. A failed check discards the rewrite and keeps the rule-generated text; the fallback is recorded in the trace.
+3. With an LLM configured, asks it to rewrite and prioritize the candidates and to draft the executive answer. The output must cite finding ids; every number must match evidence. A failed check discards the rewrite and keeps the rule-generated text; the fallback is recorded in the trace. Caveats the question requires (no data on a named factor, the non-causal warning) are appended by code if an accepted rewrite leaves them out.
 4. Computes the confidence assessment (below).
 
 The decision agent cannot create findings or evidence.

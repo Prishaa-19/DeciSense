@@ -33,6 +33,7 @@ from decisense.contracts.analysis import (
     AnswerOutcome,
     ChartSpec,
     Critique,
+    Intent,
     IntentCategory,
     IssueSeverity,
     Recommendation,
@@ -256,14 +257,7 @@ class DecisionAgent:
             chosen += matches[: MAX_PER_TOPIC.get(topic, 1)]
         if not chosen:
             chosen = sorted(data.findings, key=lambda f: -f.importance)[:3]
-        sentences = [f.statement for f in chosen]
-        for concept in intent.missing_concepts:
-            sentences.append(
-                f"The dataset has no data on {concept}, so whether it played a role cannot be assessed."
-            )
-        if intent.is_causal_question:
-            sentences.append(CAUSAL_LIMIT)
-        return " ".join(sentences)
+        return " ".join([*(f.statement for f in chosen), *_caveats(intent)])
 
     @staticmethod
     def _assumptions(data: DecisionInput, candidates: list[Candidate]) -> list[str]:
@@ -402,7 +396,9 @@ class DecisionAgent:
             else []
         )
         if text and len(text) <= MAX_ANSWER_CHARS and not answer_problems:
-            final_answer, authored = text, "llm"
+            # A rewrite may not drop a caveat the question requires.
+            kept = [c for c in _caveats(data.plan.intent) if c not in text]
+            final_answer, authored = " ".join([text, *kept]), "llm"
         else:
             events.append(
                 trace(
@@ -513,6 +509,17 @@ class DecisionAgent:
                 issue.message for issue in check_text(text, stated, names, direction_values=signed)
             ]
         return problems
+
+
+def _caveats(intent: Intent) -> list[str]:
+    """Sentences every answer to this question must carry, whoever wrote the rest."""
+    sentences = [
+        f"The dataset has no data on {c}, so whether it played a role cannot be assessed."
+        for c in intent.missing_concepts
+    ]
+    if intent.is_causal_question:
+        sentences.append(CAUSAL_LIMIT)
+    return sentences
 
 
 def _ordered(findings: list[Finding]) -> list[Finding]:

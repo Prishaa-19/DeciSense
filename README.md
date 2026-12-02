@@ -204,7 +204,7 @@ uv run decisense-eval             # benchmark; rewrites the results in docs/EVAL
 cd apps/web && npm run lint && npm run typecheck && npm run build
 ```
 
-The backend suite has 661 tests. It takes under two minutes in CI and several minutes on a laptop. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
+The backend suite has 666 tests. It takes under two minutes in CI and several minutes on a laptop. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
 
 ## Deployment
 
@@ -215,7 +215,7 @@ The backend suite has 661 tests. It takes under two minutes in CI and several mi
 Stated plainly, because the project's premise is not overstating things:
 
 - **Docker and PostgreSQL are verified in CI only.** The development machine had no Docker. The CI `docker` job builds both images, starts the stack on PostgreSQL and runs an end-to-end smoke test on every pull request. The full test suite itself runs on SQLite.
-- **Not run against a live model:** the Claude and OpenAI-compatible providers are tested against faked clients and transports, not against the live APIs; no API key was available. The LLM paths for the planner, critic and decision agent are tested end to end with a scripted model.
+- **One live model so far:** the OpenAI-compatible provider has been run against Gemini (`gemini-3.5-flash-lite`, free tier): 29 of 31 benchmark questions met every expectation, and no number failed grounding. The Claude provider is tested only against a faked client. CI never calls a live model: the LLM paths for the planner, critic and decision agent are tested end to end with a scripted model.
 - **The rule-based planner understands a limited vocabulary.** Questions phrased far outside it are classified less reliably without an LLM.
 - **Associations, not causes.** There is no causal-inference method, so the system never claims a cause; it says what changed and what moved together.
 - **Grounding is strong but not total.** A number that matches no calculation is always caught. A correct number attached to the wrong label can still pass if it matches a value in the evidence that sentence cites.

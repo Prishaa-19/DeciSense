@@ -125,6 +125,12 @@ class Planner:
                     and bool(parsed.metrics)
                 )
                 if usable and not rules_disagree:
+                    both_decline = llm_intent.category is IntentCategory.UNSUPPORTED and (
+                        intent.category is IntentCategory.UNSUPPORTED
+                    )
+                    if both_decline:
+                        # Both decline: the rules' refusal names what is missing, in standard words.
+                        llm_intent = intent
                     return self._finish(
                         question, llm_intent, validated, "llm", notes, events, profile
                     )
@@ -303,7 +309,10 @@ class Planner:
             comparison_period=period(answer.comparison_period),
             horizon=parsed.horizon,
             is_causal_question=answer.is_causal_question or parsed.is_causal,
-            wants_recommendation=answer.wants_recommendation and category not in NO_RECOMMENDATION,
+            # Decided by code, as in the rule-based plan. The model's own flag is ignored: models
+            # read it literally and switch recommendations off unless the question asks for advice.
+            wants_recommendation=category not in NO_RECOMMENDATION
+            or (parsed.wants_action and category is not IntentCategory.UNSUPPORTED),
             missing_concepts=list(
                 dict.fromkeys([*parsed.missing_concepts, *_concepts(answer.missing_concepts)])
             ),
