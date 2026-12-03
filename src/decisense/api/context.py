@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from decisense.api.ratelimit import RateLimiter
 from decisense.common.config import Settings
 from decisense.ingestion.service import IngestionService
 from decisense.llm.base import LLMProvider
@@ -49,6 +50,7 @@ class AppContext:
     llm: LLMProvider | None
     runner: AnalysisRunner
     jobs: JobRunner
+    rate_limits: dict[str, RateLimiter]
 
     @property
     def tool_count(self) -> int:
@@ -111,4 +113,8 @@ def build_context(
         llm=provider,
         runner=runner,
         jobs=jobs,
+        rate_limits={
+            "analyses": RateLimiter(settings.rate_limit_analyses_per_hour),
+            "datasets": RateLimiter(settings.rate_limit_datasets_per_hour),
+        },
     )

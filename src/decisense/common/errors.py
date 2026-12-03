@@ -45,3 +45,8 @@ class AuthenticationError(DeciSenseError):
 class ConflictError(DeciSenseError):
     code = "conflict"
     status_code = 409
+
+
+class RateLimitedError(DeciSenseError):
+    code = "rate_limited"
+    status_code = 429

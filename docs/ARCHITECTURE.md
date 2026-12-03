@@ -117,7 +117,7 @@ Request and response bodies are the Pydantic models in `contracts/api.py`. Error
 ## 9. Security and privacy
 
 - Uploads: extension and content sniffing, size cap, generated storage keys (the user's filename is never used as a path), parse inside a row/column limit.
-- Isolation: every dataset, session and analysis carries an `owner`; all queries filter on the caller's principal. The principal comes from one dependency (`api/auth.py`) — anonymous by default, static API key when `API_KEY` is set — so real authentication replaces a single function.
+- Isolation: every dataset, session and analysis carries an `owner`; all queries filter on the caller's principal. The principal comes from one dependency (`api/deps.py:get_principal`): anonymous by default; with `API_KEY` set, the key is required and the web app names each browser by an anonymous cookie id, so every visitor gets a private workspace. Real authentication replaces a single function.
 - Secrets only from environment variables; the settings object redacts them in logs and `repr`.
 - The LLM receives the dataset schema, the metric catalog and summarized tool results. It never receives raw rows; dimension example values are capped and identifier columns are excluded.
 - Logs carry ids, tool names, durations and error codes — never row data.

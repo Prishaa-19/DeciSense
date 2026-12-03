@@ -1,0 +1,39 @@
+# The API of the free public demo, as a Render Blueprint (see docs/DEPLOYMENT.md).
+# The web app runs on Vercel. Render's free tier has 512 MB, sleeps after 15 idle
+# minutes and wipes its disk when it does, so visitors' data lasts only while it is awake.
+services:
+  - type: web
+    name: decisense-api
+    runtime: docker
+    plan: free
+    region: virginia # next to Vercel's default function region
+    dockerfilePath: ./docker/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: API_KEY
+        generateValue: true # copy it into the Vercel project as DECISENSE_API_KEY
+      - key: DATABASE_URL
+        value: sqlite:////data/metadata.db
+      # No MAX_UPLOAD_MB here: Vercel already caps visitors' uploads at 4.5 MB, and a lower
+      # API limit would also refuse the bundled 4.9 MB sample dataset.
+      - key: MAX_CONCURRENT_ANALYSES
+        value: "1"
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 128MB
+      - key: RATE_LIMIT_ANALYSES_PER_HOUR
+        value: "30"
+      - key: RATE_LIMIT_DATASETS_PER_HOUR
+        value: "10"
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_TIMEOUT_SECONDS
+        value: "120"
+      - key: LLM_API_KEY
+        sync: false # your Gemini key, entered in the Render dashboard

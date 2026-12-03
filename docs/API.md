@@ -4,9 +4,13 @@ Base path `/api/v1`. All bodies are JSON except the upload, which is `multipart/
 
 ## Authentication
 
-If `API_KEY` is set, every request must carry `X-API-Key: <key>`, compared in constant time; otherwise the caller is `anonymous`. The resolved principal is the owner of everything it creates, and every read filters on it. Real authentication replaces one function, `api/deps.py:get_principal`.
+If `API_KEY` is set, every request must carry `X-API-Key: <key>`, compared in constant time; otherwise the caller is `anonymous`. With the key, `X-DeciSense-Visitor: <id>` (8–64 letters, digits or hyphens) makes the caller `visitor:<id>`; without that header it is `default`. The resolved principal is the owner of everything it creates, and every read filters on it. Real authentication replaces one function, `api/deps.py:get_principal`.
 
-The web app never sends the key from the browser. Its server-side proxy (`apps/web/src/app/api/v1/[...path]/route.ts`) adds it.
+The web app never sends the key from the browser. Its server-side proxy (`apps/web/src/app/api/v1/[...path]/route.ts`) adds it, along with the browser's anonymous visitor id (from an HttpOnly cookie) and its address in `X-DeciSense-Client-IP`.
+
+## Rate limits
+
+`POST /datasets`, `POST /datasets/sample` and `POST /sessions/{id}/questions` are limited per client address in any rolling hour when `RATE_LIMIT_DATASETS_PER_HOUR` / `RATE_LIMIT_ANALYSES_PER_HOUR` are set (0, the default, means no limit). The address is `X-DeciSense-Client-IP` from a caller holding the key, otherwise the connection's address.
 
 ## Errors
 
@@ -24,6 +28,7 @@ Every failure uses one envelope:
 | 409 | `conflict` (e.g. cancelling a finished analysis) |
 | 413 | `upload_too_large` |
 | 422 | `upload_rejected` (bad file), `invalid_request` (body validation, with `details.issues`) |
+| 429 | `rate_limited` (with `details.retry_after_seconds`) |
 | 500 | `internal_error` (no internals in the message) |
 
 Every response carries `X-Request-ID`. A safe incoming value is echoed; otherwise a new id is generated.

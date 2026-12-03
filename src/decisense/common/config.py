@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # API
     api_key: SecretStr = SecretStr("")
     cors_origins: str = "http://localhost:3000"
+    # Per client address, in any rolling hour; 0 = no limit. Set on a public deployment.
+    rate_limit_analyses_per_hour: int = Field(default=0, ge=0)
+    rate_limit_datasets_per_hour: int = Field(default=0, ge=0)
 
     # Phase 2 (unused in the MVP)
     research_provider: str = ""
