@@ -10,6 +10,7 @@ resolve. Exits non-zero on the first failure.
 
 from __future__ import annotations
 
+import http.cookiejar
 import json
 import sys
 import time
@@ -20,6 +21,8 @@ from typing import Any
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000").rstrip("/") + "/api/v1"
 EXPECTED_DATABASE = sys.argv[2] if len(sys.argv) > 2 else "postgresql"
 QUESTION = "Why did revenue decline in Q3?"
+# Keeps the web app's visitor cookie, as a browser does, so every call uses one workspace.
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 
 def call(method: str, path: str, body: dict[str, Any] | None = None, timeout: float = 120) -> Any:
@@ -28,7 +31,7 @@ def call(method: str, path: str, body: dict[str, Any] | None = None, timeout: fl
         BASE + path, data=data, method=method, headers={"content-type": "application/json"}
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with OPENER.open(request, timeout=timeout) as response:
             raw = response.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:

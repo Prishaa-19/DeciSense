@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Calculator, FileCheck2, MessageSquareText, Scale, Search, Upload } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
+import { DEMO, DEMO_NOTICE } from "@/lib/demo";
 import { Button, ErrorNote } from "@/components/ui";
 
 const FLOW = [
@@ -26,6 +27,11 @@ export default function Home() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Wakes a sleeping demo server while the visitor reads, and sets the visitor cookie before any write.
+  useEffect(() => {
+    api.health().catch(() => undefined);
+  }, []);
 
   async function tryDemo() {
     setBusy(true);
@@ -58,6 +64,7 @@ export default function Home() {
           </Link>
         </div>
         <p className="mt-3 text-xs text-muted">The sample is a synthetic retail dataset (51,000 transactions); it describes no real company.</p>
+        {DEMO ? <p className="mt-2 max-w-2xl text-xs text-muted">{DEMO_NOTICE}</p> : null}
         {error ? <div className="mt-4 max-w-xl"><ErrorNote message={error} /></div> : null}
       </section>
 

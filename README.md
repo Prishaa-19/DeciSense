@@ -190,7 +190,8 @@ All configuration is through environment variables (see [.env.example](.env.exam
 | `TOOL_TRANSPORT` | `mcp` | `mcp` (real protocol, in-memory) or `inprocess` |
 | `TOOL_TIMEOUT_SECONDS` / `DUCKDB_MEMORY_LIMIT` | `30` / `2GB` | Per-call limits |
 | `MAX_TOOL_CALLS` / `MAX_CRITIC_LOOPS` | `24` / `2` | Bounds on one analysis |
-| `API_KEY` | | If set, the API requires `X-API-Key` (the web proxy adds it server-side) |
+| `API_KEY` | | If set, the API requires `X-API-Key` (the web proxy adds it server-side), and each browser gets a private workspace |
+| `RATE_LIMIT_DATASETS_PER_HOUR` / `RATE_LIMIT_ANALYSES_PER_HOUR` | `0` / `0` | Per-address limits on uploads and questions; `0` means none |
 | `OTEL_ENDPOINT` | | If set (and `--extra otel` installed), spans are exported over OTLP/HTTP |
 
 ## Tests and checks
@@ -204,11 +205,13 @@ uv run decisense-eval             # benchmark; rewrites the results in docs/EVAL
 cd apps/web && npm run lint && npm run typecheck && npm run build
 ```
 
-The backend suite has 666 tests. It takes under two minutes in CI and several minutes on a laptop. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
+The backend suite has 673 tests. It takes under two minutes in CI and several minutes on a laptop. They need no network and no API key: LLM behaviour is tested with a scripted provider that returns chosen answers, including deliberately wrong ones.
 
 ## Deployment
 
-`docker compose up --build` starts PostgreSQL, the API and the web app (http://localhost:3000). The images run as non-root users with health checks. CI (`.github/workflows/ci.yml`) runs every check above on each pull request. It also builds the images, starts the stack on PostgreSQL and runs `scripts/smoke_test.py`, a real analysis through the web app. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`docker compose up --build` starts PostgreSQL, the API and the web app (http://localhost:3000). The images run as non-root users with health checks. CI (`.github/workflows/ci.yml`) runs every check above on each pull request. It also builds the images, starts the stack on PostgreSQL and runs `scripts/smoke_test.py`, a real analysis through the web app.
+
+A free public demo runs the web app on Vercel and the API on Render's free tier (`render.yaml`): each visitor gets a private workspace, uploads and questions are rate-limited, and data is wiped when the free server sleeps. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations
 
@@ -219,7 +222,7 @@ Stated plainly, because the project's premise is not overstating things:
 - **The rule-based planner understands a limited vocabulary.** Questions phrased far outside it are classified less reliably without an LLM.
 - **Associations, not causes.** There is no causal-inference method, so the system never claims a cause; it says what changed and what moved together.
 - **Grounding is strong but not total.** A number that matches no calculation is always caught. A correct number attached to the wrong label can still pass if it matches a value in the evidence that sentence cites.
-- **One dataset per session**, analyses run on an in-process thread pool, there is no schema migration tool (`create_all` only), authentication is a single optional API key, and there is no rate limiting.
+- **One dataset per session**, analyses run on an in-process thread pool, there is no schema migration tool (`create_all` only), there are no user accounts (a visitor's workspace is tied to a browser cookie), and rate limits are kept in memory in one process.
 - **The demo data is synthetic** and describes no real company.
 
 ## Roadmap

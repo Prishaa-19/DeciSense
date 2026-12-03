@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
 
-from decisense.api.deps import Context, Principal
+from decisense.api.deps import Context, DatasetLimit, Principal
 from decisense.common.errors import InvalidRequestError, NotFoundError, UploadTooLargeError
 from decisense.contracts.api import (
     DatasetListResponse,
@@ -52,7 +52,7 @@ async def _read_limited(file: UploadFile, limit: int) -> bytes:
     return b"".join(chunks)
 
 
-@router.post("", response_model=DatasetResponse, status_code=201)
+@router.post("", response_model=DatasetResponse, status_code=201, dependencies=[DatasetLimit])
 async def upload_dataset(
     request: Request,
     ctx: Context,
@@ -74,7 +74,9 @@ async def upload_dataset(
     return DatasetResponse(dataset=meta)
 
 
-@router.post("/sample", response_model=DatasetResponse, status_code=201)
+@router.post(
+    "/sample", response_model=DatasetResponse, status_code=201, dependencies=[DatasetLimit]
+)
 def load_sample_dataset(
     body: SampleDatasetRequest, ctx: Context, principal: Principal
 ) -> DatasetResponse:

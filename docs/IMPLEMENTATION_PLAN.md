@@ -4,7 +4,7 @@ Phases run in order. Each ends with tests run, failures fixed, docs updated and 
 
 Last verified 2026-11-19 on `feat/decisense-mvp`:
 
-- backend: 666 tests pass; ruff (lint and format) and strict mypy are clean; the benchmark meets 31 of 31 golden questions;
+- backend: 673 tests pass; ruff (lint and format) and strict mypy are clean; the benchmark meets 31 of 31 golden questions;
 - web: ESLint, `tsc --noEmit` and `next build` pass.
 
 | # | Phase | Deliverables | Exit test | Status |

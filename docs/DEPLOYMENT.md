@@ -30,6 +30,28 @@ open http://localhost:3000
 
 Start order is gated on health: web waits for api, and api waits for db.
 
+## Free public demo: Vercel + Render
+
+Costs nothing and needs no card. The web app runs on Vercel's free (Hobby) plan; the API runs on Render's free tier, described by `render.yaml`.
+
+Trade-offs of the free tiers:
+
+- Render's free server has 0.1 CPU and 512 MB, sleeps after 15 idle minutes and takes about a minute to wake.
+- Its disk is wiped when it sleeps, so visitors' data (the SQLite metadata and the files) lasts only while it is awake. The web app tells visitors so.
+- Vercel caps request bodies at 4.5 MB, so the demo build limits uploads to 4 MB.
+- Measured locally with the five heavy kinds of analysis, the API peaked at about 340 MB with the 128 MB DuckDB cap the Blueprint sets.
+
+Steps:
+
+1. **API on Render.** In the Render dashboard choose New → Blueprint and pick this repository. Render reads `render.yaml`, generates `API_KEY`, and asks for `LLM_API_KEY` (a Gemini key). To run without a model, set `LLM_PROVIDER` to `none` instead. When the deploy is live, note the service URL (`https://decisense-api-….onrender.com`) and copy `API_KEY` from the service's Environment tab.
+2. **Web app on Vercel.** Choose Add New → Project, import this repository, set **Root Directory** to `apps/web`, and add these environment variables:
+   - `DECISENSE_API_URL`: the Render URL
+   - `DECISENSE_API_KEY`: the `API_KEY` from Render
+   - `NEXT_PUBLIC_DEMO`: `1`
+3. Open the Vercel URL and choose **Try it on sample data**. After a quiet spell, the first request waits for the API to wake.
+
+Pushes to `main` redeploy both. The API image listens on `$PORT` when the host sets one, otherwise on 8000.
+
 ## Environment
 
 See `.env.example`. In production set at least:
@@ -53,7 +75,7 @@ The local object store writes under `STORAGE_ROOT`. The `ObjectStore` protocol (
 
 - Analyses run on a thread pool inside the API process (`MAX_CONCURRENT_ANALYSES`). On restart, analyses left running are marked failed. For more throughput, or to survive restarts, implement the `JobRunner` protocol (`orchestration/jobs.py`) on a real queue (Celery, RQ, or a cloud queue) and run workers from the same image.
 - Every tool call loads its dataset into a fresh in-memory DuckDB. At the 50 MB upload limit this takes milliseconds to tens of milliseconds (ADR-0004). Larger data would want a cached connection per analysis.
-- Put a reverse proxy with TLS and rate limiting in front of the web container.
+- Put a reverse proxy with TLS in front of the web container, make it overwrite `X-Forwarded-For`, and set the `RATE_LIMIT_*` variables.
 
 ## CI
 

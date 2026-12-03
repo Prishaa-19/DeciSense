@@ -6,6 +6,7 @@ import { FileSpreadsheet, Sparkles, Upload } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import type { DatasetSummary } from "@/lib/types";
 import { bytes, day } from "@/lib/format";
+import { DEMO, DEMO_NOTICE, MAX_UPLOAD_MB } from "@/lib/demo";
 import { Button, EmptyState, ErrorNote, PageHeader, Pill, Spinner } from "@/components/ui";
 
 export default function DatasetsPage() {
@@ -21,6 +22,10 @@ export default function DatasetsPage() {
   useEffect(load, [load]);
 
   async function upload(file: File) {
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setError(`The file is larger than the ${MAX_UPLOAD_MB} MB limit.`);
+      return;
+    }
     setBusy(`Uploading and profiling ${file.name}…`);
     setError(null);
     try {
@@ -64,7 +69,8 @@ export default function DatasetsPage() {
       >
         <Upload className="h-6 w-6 text-accent" aria-hidden />
         <p className="font-medium">Drop a .csv or .xlsx file here</p>
-        <p className="text-sm text-ink-2">Up to 50 MB. Nothing in the file is changed silently: every transformation is listed on the profile.</p>
+        <p className="text-sm text-ink-2">Up to {MAX_UPLOAD_MB} MB. Nothing in the file is changed silently: every transformation is listed on the profile.</p>
+        {DEMO ? <p className="max-w-xl text-xs text-muted">{DEMO_NOTICE}</p> : null}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button onClick={() => input.current?.click()} disabled={busy !== null}>
             <FileSpreadsheet className="h-4 w-4" /> Choose file

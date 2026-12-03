@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from decisense.api.deps import Context, Principal
+from decisense.api.deps import AnalysisLimit, Context, Principal
 from decisense.common.clock import utcnow
 from decisense.common.errors import NotFoundError
 from decisense.common.ids import new_id
@@ -52,7 +52,12 @@ def list_analyses(session_id: str, ctx: Context, principal: Principal) -> Analys
     return AnalysisListResponse(analyses=ctx.analyses.list_for_session(session_id, principal))
 
 
-@router.post("/{session_id}/questions", response_model=AnalysisAccepted, status_code=202)
+@router.post(
+    "/{session_id}/questions",
+    response_model=AnalysisAccepted,
+    status_code=202,
+    dependencies=[AnalysisLimit],
+)
 def ask_question(
     session_id: str, body: QuestionCreate, ctx: Context, principal: Principal
 ) -> AnalysisAccepted:
